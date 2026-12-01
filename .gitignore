@@ -5,6 +5,8 @@
 .env.*
 /.docket
 /dist
+/result
+/result-*
 /sdk/typescript/dist/
 target
 vendor

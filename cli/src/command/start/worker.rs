@@ -698,6 +698,27 @@ async fn write_step_secrets(
     Ok(secret_dir)
 }
 
+/// Appends the worker's host `PATH` as a fallback to a step-provided `PATH`.
+/// Step executors (`bash`, `bwrap`, `docker`, and custom executors) run on the
+/// host, so their lookup cannot rely only on the artifact-defined FHS paths on
+/// non-FHS hosts such as NixOS. Artifact paths stay first.
+fn append_host_path(environments: Vec<String>, host_path: Option<&str>) -> Vec<String> {
+    let Some(host_path) = host_path.filter(|path| !path.is_empty()) else {
+        return environments;
+    };
+
+    environments
+        .into_iter()
+        .map(|environment| {
+            if environment.starts_with("PATH=") {
+                format!("{environment}:{host_path}")
+            } else {
+                environment
+            }
+        })
+        .collect()
+}
+
 /// Builds the command for one step, with its secrets written to a fresh secret
 /// directory under `secret_parent_path`. The returned directory must outlive the
 /// command's process. A rejected step creates no secret directory.
@@ -719,15 +740,19 @@ async fn prepare_step(
     let secret_dir_path =
         (!step.secrets.is_empty()).then(|| secret_parent_path.join(Uuid::now_v7().to_string()));
 
-    let environments_sorted = build_step_environments(
-        artifact_digest,
-        artifact_namespace,
-        artifact_path,
-        secret_dir_path.as_deref(),
-        &step.artifacts,
-        step.environments,
-        workspace_path,
-    )?;
+    let host_path = std::env::var("PATH").ok();
+    let environments_sorted = append_host_path(
+        build_step_environments(
+            artifact_digest,
+            artifact_namespace,
+            artifact_path,
+            secret_dir_path.as_deref(),
+            &step.artifacts,
+            step.environments,
+            workspace_path,
+        )?,
+        host_path.as_deref(),
+    );
 
     let vorpal_envs: Vec<_> = environments_sorted
         .iter()
@@ -1457,7 +1482,9 @@ impl WorkerService for WorkerServer {
 
 #[cfg(test)]
 mod tests {
-    use super::{expand_env, prepare_step, run_step, SecretDir, SECRET_DIR_ENV};
+    use super::{
+        append_host_path, expand_env, prepare_step, run_step, SecretDir, SECRET_DIR_ENV,
+    };
     use crate::command::store::notary::{
         self,
         test_fixtures::{certificate_chain_and_service_account, write_service_keys},
@@ -1723,6 +1750,33 @@ mod tests {
         assert_eq!(command_env(&command, SECRET_DIR_ENV), None);
         assert!(!command_args(&command).contains(&SECRET_DIR_ENV.to_string()));
         Ok(())
+    }
+
+    #[test]
+    fn path_environment_keeps_step_paths_before_host_fallback() {
+        let environments = append_host_path(
+            vec![
+                "PATH=/artifact/bin:/usr/bin".to_string(),
+                "FOO=bar".to_string(),
+            ],
+            Some("/host/bin:/host/sbin"),
+        );
+
+        assert_eq!(
+            environments,
+            [
+                "PATH=/artifact/bin:/usr/bin:/host/bin:/host/sbin",
+                "FOO=bar"
+            ]
+        );
+    }
+
+    #[test]
+    fn path_environment_is_unchanged_without_host_path() {
+        let environments = vec!["PATH=/artifact/bin".to_string()];
+
+        assert_eq!(append_host_path(environments.clone(), None), environments);
+        assert_eq!(append_host_path(environments.clone(), Some("")), environments);
     }
 
     #[tokio::test]

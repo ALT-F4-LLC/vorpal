@@ -598,6 +598,17 @@ install_linux_prerequisites() {
         distro_id="$(. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}")"
     fi
 
+    if [[ -e /etc/NIXOS ]] || [[ "$distro_id" = "nixos" ]]; then
+        print_error \
+            "The generic Linux binary cannot run on NixOS" \
+            "Release binaries are dynamically linked against FHS glibc." \
+            "Use the Nix flake instead:
+    nix run github:ALT-F4-LLC/vorpal -- --version
+  For the NixOS module, see:
+    https://docs.vorpal.build/getting-started/installation/#nixos"
+        exit 1
+    fi
+
     if command -v apt-get >/dev/null 2>&1; then
         install_linux_prerequisites_apt
     elif [[ "$distro_id" = "fedora" ]] && command -v dnf >/dev/null 2>&1; then
