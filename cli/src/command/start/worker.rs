@@ -1482,9 +1482,7 @@ impl WorkerService for WorkerServer {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        append_host_path, expand_env, prepare_step, run_step, SecretDir, SECRET_DIR_ENV,
-    };
+    use super::{append_host_path, expand_env, prepare_step, run_step, SecretDir, SECRET_DIR_ENV};
     use crate::command::store::notary::{
         self,
         test_fixtures::{certificate_chain_and_service_account, write_service_keys},
@@ -1776,7 +1774,10 @@ mod tests {
         let environments = vec!["PATH=/artifact/bin".to_string()];
 
         assert_eq!(append_host_path(environments.clone(), None), environments);
-        assert_eq!(append_host_path(environments.clone(), Some("")), environments);
+        assert_eq!(
+            append_host_path(environments.clone(), Some("")),
+            environments
+        );
     }
 
     #[tokio::test]
