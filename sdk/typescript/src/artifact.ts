@@ -806,7 +806,10 @@ export class UserEnvironment {
       .join("\n");
 
     const symlinksActivate = this._symlinks
-      .map(([source, target]) => `ln -s ${source} ${target}`)
+      .map(
+        ([source, target]) =>
+          `mkdir -p "$(dirname ${target})"\nln -s ${source} ${target}`,
+      )
       .join("\n");
 
     // Script template matches Rust formatdoc! in UserEnvironment::build()

@@ -560,7 +560,8 @@ class UserEnvironment:
             for _, target in symlinks
         )
         symlinks_activate = "\n".join(
-            f"ln -s {source} {target}" for source, target in symlinks
+            f'mkdir -p "$(dirname {target})"\nln -s {source} {target}'
+            for source, target in symlinks
         )
 
         # Template matches Rust formatdoc! / TS template exactly.
