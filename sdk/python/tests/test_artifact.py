@@ -439,8 +439,10 @@ def test_user_environment_sorts_symlinks_by_source() -> None:
     step = _only_step(ctx)
     assert step.script is not None
     # Sorted by source: /src/a activate line precedes /src/b.
+    mkdir_idx = step.script.index('mkdir -p "$(dirname /dst/a)"')
     a_idx = step.script.index("ln -s /src/a /dst/a")
     b_idx = step.script.index("ln -s /src/b /dst/b")
+    assert mkdir_idx < a_idx
     assert a_idx < b_idx
 
 

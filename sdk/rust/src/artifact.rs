@@ -988,7 +988,9 @@ impl<'a> UserEnvironment<'a> {
                 .join("\n"),
             symlinks_activate = self.symlinks
                 .iter()
-                .map(|(source, target)| format!("ln -s {source} {target}"))
+                .map(|(source, target)| {
+                    format!("mkdir -p \"$(dirname {target})\"\nln -s {source} {target}")
+                })
                 .collect::<Vec<String>>()
                 .join("\n"),
         };
