@@ -97,6 +97,8 @@ in
         with pkgs;
         [
           alsa-lib
+          ffmpeg.lib
+          libva
           at-spi2-atk
           at-spi2-core
           cairo
