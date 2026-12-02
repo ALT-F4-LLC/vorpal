@@ -17,8 +17,12 @@ fn run_command(program: &str, args: &[&str]) -> String {
 
 fn main() {
     // Git commit hash
-    let git_hash = run_command("git", &["rev-parse", "--short", "HEAD"]);
+    let git_hash = std::env::var("VORPAL_GIT_HASH")
+        .ok()
+        .filter(|hash| !hash.is_empty())
+        .unwrap_or_else(|| run_command("git", &["rev-parse", "--short", "HEAD"]));
     println!("cargo:rustc-env=VORPAL_GIT_HASH={git_hash}");
+    println!("cargo:rerun-if-env-changed=VORPAL_GIT_HASH");
 
     // Build timestamp (Unix epoch)
     let build_time = run_command("date", &["+%s"]);
