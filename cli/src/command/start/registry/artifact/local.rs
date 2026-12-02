@@ -3,9 +3,43 @@ use crate::command::{
     store::paths::{get_artifact_alias_path, get_artifact_config_path, set_timestamps},
 };
 use sha256::digest;
-use tokio::fs::{create_dir_all, read, write};
+use std::{ffi::OsString, io::ErrorKind, path::Path};
+use tokio::fs::{create_dir_all, read, rename, write};
 use tonic::{async_trait, Status};
 use vorpal_sdk::api::artifact::{Artifact, ArtifactSystem};
+
+async fn write_alias(alias_path: &Path, artifact_digest: &str) -> Result<(), Status> {
+    match read(alias_path).await {
+        Ok(contents) if String::from_utf8_lossy(&contents).trim() == artifact_digest => {
+            return Ok(());
+        }
+        Ok(_) => {}
+        Err(err) if err.kind() == ErrorKind::NotFound => {}
+        Err(err) => return Err(Status::internal(format!("failed to read alias: {err}"))),
+    }
+
+    let Some(file_name) = alias_path.file_name() else {
+        return Err(Status::internal("invalid alias path"));
+    };
+    let mut temp_file_name = OsString::from(".");
+    temp_file_name.push(file_name);
+    temp_file_name.push(".tmp");
+    let temp_path = alias_path.with_file_name(temp_file_name);
+
+    write(&temp_path, artifact_digest)
+        .await
+        .map_err(|err| Status::internal(format!("failed to write alias: {err}")))?;
+
+    set_timestamps(&temp_path)
+        .await
+        .map_err(|err| Status::internal(format!("failed to sanitize alias: {err}")))?;
+
+    rename(&temp_path, alias_path)
+        .await
+        .map_err(|err| Status::internal(format!("failed to write alias: {err}")))?;
+
+    Ok(())
+}
 
 #[async_trait]
 impl ArtifactBackend for LocalBackend {
@@ -164,19 +198,7 @@ impl ArtifactBackend for LocalBackend {
                 }
             }
 
-            if alias_path.exists() {
-                return Err(Status::already_exists(format!(
-                    "alias '{alias}' already exists"
-                )));
-            }
-
-            write(&alias_path, &artifact_digest)
-                .await
-                .map_err(|err| Status::internal(format!("failed to write alias: {err}")))?;
-
-            set_timestamps(&alias_path)
-                .await
-                .map_err(|err| Status::internal(format!("failed to sanitize alias: {err}")))?;
+            write_alias(&alias_path, &artifact_digest).await?;
         }
 
         Ok(artifact_digest)
@@ -184,5 +206,61 @@ impl ArtifactBackend for LocalBackend {
 
     fn box_clone(&self) -> Box<dyn ArtifactBackend> {
         Box::new(self.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_alias;
+    use std::error::Error;
+    use tempfile::tempdir;
+    use tokio::fs::{read_to_string, write};
+
+    #[tokio::test]
+    async fn write_alias_creates_missing_file() -> Result<(), Box<dyn Error>> {
+        let dir = tempdir()?;
+        let alias_path = dir.path().join("latest");
+
+        write_alias(&alias_path, "sha256:new").await?;
+
+        assert_eq!(read_to_string(alias_path).await?, "sha256:new");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn write_alias_replaces_different_digest() -> Result<(), Box<dyn Error>> {
+        let dir = tempdir()?;
+        let alias_path = dir.path().join("latest");
+        write(&alias_path, "sha256:old").await?;
+
+        write_alias(&alias_path, "sha256:new").await?;
+
+        assert_eq!(read_to_string(alias_path).await?, "sha256:new");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn write_alias_keeps_same_digest_contents() -> Result<(), Box<dyn Error>> {
+        let dir = tempdir()?;
+        let alias_path = dir.path().join("latest");
+        write(&alias_path, "sha256:same\n").await?;
+
+        write_alias(&alias_path, "sha256:same").await?;
+
+        assert_eq!(read_to_string(alias_path).await?, "sha256:same\n");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn write_alias_uses_unique_temp_name_for_dotted_alias() -> Result<(), Box<dyn Error>> {
+        let dir = tempdir()?;
+        let alias_path = dir.path().join("2.13.3");
+
+        write_alias(&alias_path, "sha256:new").await?;
+
+        assert_eq!(read_to_string(&alias_path).await?, "sha256:new");
+        assert!(!dir.path().join("2.13.tmp").exists());
+        assert!(!dir.path().join(".2.13.3.tmp").exists());
+        Ok(())
     }
 }
