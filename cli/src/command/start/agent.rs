@@ -105,7 +105,7 @@ async fn unpack_by_mime_type(
     source_sandbox: &Path,
 ) -> Result<()> {
     match mime_type {
-        "application/x-executable" | "application/x-mach-binary" => {
+        "application/x-executable" | "application/x-mach-binary" | "text/x-shellscript" => {
             let file_name = path
                 .path_segments()
                 .and_then(|mut segments| segments.next_back())
@@ -1093,6 +1093,38 @@ mod tests {
     use crate::command::store::notary::test_fixtures::{
         certificate_chain_and_service_account, write_service_keys,
     };
+
+    #[tokio::test]
+    async fn unpack_shellscript_source_as_plain_file() -> anyhow::Result<()> {
+        let payload = b"#!/bin/sh\necho shell-source\n";
+        let kind = infer::get(payload).ok_or_else(|| anyhow!("no MIME type detected"))?;
+        assert_eq!(kind.mime_type(), "text/x-shellscript");
+
+        let source = ArtifactSource {
+            digest: None,
+            excludes: vec![],
+            includes: vec![],
+            name: "shell-script".to_string(),
+            path: "https://example.com/NVIDIA-Linux-x86_64-580.178.04.run".to_string(),
+        };
+        let path = Url::parse(&source.path)?;
+        let sandbox = tempfile::tempdir()?;
+        let response_bytes_owned = bytes::Bytes::from_static(payload);
+
+        unpack_by_mime_type(
+            kind.mime_type(),
+            payload,
+            &response_bytes_owned,
+            &source,
+            &path,
+            sandbox.path(),
+        )
+        .await?;
+
+        let source_path = sandbox.path().join("NVIDIA-Linux-x86_64-580.178.04.run");
+        assert_eq!(tokio::fs::read(source_path).await?, payload);
+        Ok(())
+    }
 
     #[test]
     fn classify_local_when_path_exists() {
