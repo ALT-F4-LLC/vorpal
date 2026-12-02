@@ -3,7 +3,7 @@ use crate::command::{
     store::paths::{get_artifact_alias_path, get_artifact_config_path, set_timestamps},
 };
 use sha256::digest;
-use std::{io::ErrorKind, path::Path};
+use std::{ffi::OsString, io::ErrorKind, path::Path};
 use tokio::fs::{create_dir_all, read, rename, write};
 use tonic::{async_trait, Status};
 use vorpal_sdk::api::artifact::{Artifact, ArtifactSystem};
@@ -18,7 +18,13 @@ async fn write_alias(alias_path: &Path, artifact_digest: &str) -> Result<(), Sta
         Err(err) => return Err(Status::internal(format!("failed to read alias: {err}"))),
     }
 
-    let temp_path = alias_path.with_extension("tmp");
+    let Some(file_name) = alias_path.file_name() else {
+        return Err(Status::internal("invalid alias path"));
+    };
+    let mut temp_file_name = OsString::from(".");
+    temp_file_name.push(file_name);
+    temp_file_name.push(".tmp");
+    let temp_path = alias_path.with_file_name(temp_file_name);
 
     write(&temp_path, artifact_digest)
         .await
@@ -242,6 +248,19 @@ mod tests {
         write_alias(&alias_path, "sha256:same").await?;
 
         assert_eq!(read_to_string(alias_path).await?, "sha256:same\n");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn write_alias_uses_unique_temp_name_for_dotted_alias() -> Result<(), Box<dyn Error>> {
+        let dir = tempdir()?;
+        let alias_path = dir.path().join("2.13.3");
+
+        write_alias(&alias_path, "sha256:new").await?;
+
+        assert_eq!(read_to_string(&alias_path).await?, "sha256:new");
+        assert!(!dir.path().join("2.13.tmp").exists());
+        assert!(!dir.path().join(".2.13.3.tmp").exists());
         Ok(())
     }
 }
