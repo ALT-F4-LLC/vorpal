@@ -4,6 +4,8 @@ use indoc::formatdoc;
 
 /// Artifact for the `bc` arbitrary precision calculator.
 pub mod bc;
+/// Artifact for Bubblewrap, installed as an FHS overlay.
+pub mod bubblewrap;
 /// Artifact for the Bun JavaScript runtime.
 pub mod bun;
 /// Artifact for the Cargo package manager.
@@ -14,8 +16,16 @@ pub mod clippy;
 pub mod cpython;
 /// Artifact for the `crane` OCI image tool.
 pub mod crane;
+/// Artifact for the D-Bus message bus broker.
+pub mod dbus_broker;
+/// Artifact for FAT filesystem utilities.
+pub mod dosfstools;
+/// Artifact for the ext2/3/4 filesystem utilities.
+pub mod e2fsprogs;
 /// Artifact for elfutils' `libelf` library.
 pub mod elfutils;
+/// Artifact for the Expat XML parser library.
+pub mod expat;
 /// Artifact for GNU Flex.
 pub mod flex;
 /// Artifact for the GitHub CLI (`gh`).
@@ -28,16 +38,28 @@ pub mod go;
 pub mod goimports;
 /// Artifact for the `gopls` Go language server.
 pub mod gopls;
+/// Artifact for GNU `gperf`.
+pub mod gperf;
 /// Artifact for the `grpcurl` gRPC client tool.
 pub mod grpcurl;
+/// Artifact for the pure-Python Jinja2 package.
+pub mod jinja2;
 /// Artifact for Linux kernel module utilities.
 pub mod kmod;
 /// Language-specific artifact builders (Go, Python, Rust, TypeScript).
 pub mod language;
+/// Artifact for Linux capabilities support.
+pub mod libcap;
+/// Artifact for the `libxcrypt` password hashing library.
+pub mod libxcrypt;
 /// Artifact for the Debian Linux base image.
 pub mod linux_debian;
+/// Artifact for the Linux firmware tree.
+pub mod linux_firmware;
 /// Artifact for a Linux kernel.
 pub mod linux_kernel;
+/// Artifact for Linux-PAM.
+pub mod linux_pam;
 /// Artifact for the `linux-vorpal` sandbox root filesystem.
 pub mod linux_vorpal;
 /// Artifact for the slimmed-down `linux-vorpal` sandbox root filesystem.
@@ -74,14 +96,21 @@ pub mod rust_toolchain;
 pub mod rustc;
 /// Artifact for the `rustfmt` Rust source formatter.
 pub mod rustfmt;
+mod script_utils;
 /// Artifact for the `staticcheck` Go linter.
 pub mod staticcheck;
 /// Helpers for building the steps that make up an artifact.
 pub mod step;
 /// Target system parsing and normalization.
 pub mod system;
+/// Artifact for systemd PID 1 and its selected services.
+pub mod systemd;
+/// Artifact for util-linux login tools.
+pub mod util_linux_login;
 /// Artifact for the `uv` Python package manager.
 pub mod uv;
+/// Artifact for the Builder Vorpal operating-system root filesystem.
+pub mod vorpal_os;
 
 /// A named, optionally required build variable read from the config context.
 pub struct Argument<'a> {
