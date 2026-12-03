@@ -15,15 +15,19 @@ use crate::command::{
 };
 use anyhow::{anyhow, bail, Result};
 use async_compression::tokio::bufread::{BzDecoder, GzipDecoder};
+use percent_encoding::percent_decode_str;
 use prost::Message;
 use rsa::RsaPublicKey;
 use sha256::digest;
 use std::collections::HashMap;
-use std::path::Path;
-use std::sync::Arc;
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Component, Path};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 use tokio::{
-    fs::{remove_dir_all, remove_file, write, File},
-    io::{AsyncReadExt, BufReader},
+    fs::{copy, remove_dir_all, remove_file, rename, set_permissions, File},
+    io::{AsyncReadExt, AsyncWriteExt, BufReader},
     sync::{
         mpsc::{channel, Sender},
         Mutex,
@@ -93,34 +97,121 @@ fn requires_unlock_to_pin(
 
 const DEFAULT_CHUNKS_SIZE: usize = 8192; // streaming chunk size
 
-/// Unpacks a downloaded HTTP source `response_bytes` into `source_sandbox` according to
-/// its detected `mime_type`. Recognized archive formats are extracted; unrecognized
-/// mime-types are rejected.
+/// Bytes of a downloaded source read to detect its mime-type; `infer` only
+/// inspects the leading magic bytes.
+const MIME_SNIFF_SIZE: usize = 8192;
+
+const HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Longest wait for the next chunk of a download before it fails as stalled.
+const HTTP_READ_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Mode of a downloaded executable or `#!` script stored as a plain file.
+const SOURCE_EXECUTABLE_MODE: u32 = 0o755;
+
+/// Mode of a downloaded payload of undetected type stored as a plain file.
+const SOURCE_FILE_MODE: u32 = 0o644;
+
+static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+/// Returns the shared HTTP client for source downloads, which fails stalled
+/// connections and transfers instead of waiting on them forever.
+fn http_client() -> Result<&'static reqwest::Client> {
+    if let Some(client) = HTTP_CLIENT.get() {
+        return Ok(client);
+    }
+
+    let client = reqwest::Client::builder()
+        .connect_timeout(HTTP_CONNECT_TIMEOUT)
+        .read_timeout(HTTP_READ_TIMEOUT)
+        .build()
+        .map_err(|e| anyhow!("failed to build HTTP client: {e}"))?;
+
+    Ok(HTTP_CLIENT.get_or_init(|| client))
+}
+
+/// Returns the file name a single-file HTTP source is stored under: the URL's
+/// percent-decoded last path segment, or the source name when that segment is
+/// empty. Rejects names that are not exactly one normal path component, so the
+/// file cannot be written outside the source sandbox.
+fn source_file_name(path: &Url, artifact_source: &ArtifactSource) -> Result<String> {
+    let segment = path
+        .path_segments()
+        .and_then(|mut segments| segments.next_back())
+        .unwrap_or_default();
+
+    let decoded = percent_decode_str(segment).decode_utf8().map_err(|e| {
+        anyhow!(
+            "'source.{}.path' file name is not valid UTF-8: {e}",
+            artifact_source.name
+        )
+    })?;
+
+    let file_name = if decoded.is_empty() {
+        artifact_source.name.as_str()
+    } else {
+        decoded.as_ref()
+    };
+
+    let mut components = Path::new(file_name).components();
+    let is_single_normal = matches!(
+        (components.next(), components.next()),
+        (Some(Component::Normal(_)), None)
+    );
+
+    if !is_single_normal || file_name.contains(['/', '\\', '\0']) {
+        bail!(
+            "'source.{}.path' file name {:?} is not a single path component",
+            artifact_source.name,
+            file_name
+        );
+    }
+
+    Ok(file_name.to_string())
+}
+
+/// Moves the downloaded file `download_path` to `file_path` and sets `mode`
+/// explicitly, so the stored mode does not depend on the agent's umask.
+async fn store_plain_file(download_path: &Path, file_path: &Path, mode: u32) -> Result<()> {
+    if rename(download_path, file_path).await.is_err() {
+        copy(download_path, file_path)
+            .await
+            .map_err(|e| anyhow!(e))?;
+    }
+
+    set_permissions(file_path, Permissions::from_mode(mode))
+        .await
+        .map_err(|e| anyhow!(e))?;
+
+    Ok(())
+}
+
+/// Unpacks a downloaded HTTP source, saved at `download_path`, into `source_sandbox`
+/// according to its detected `mime_type`. Recognized archives (gzip, bzip2, xz, zip)
+/// are extracted; executables and `#!` scripts are stored as-is, mode 0755, under the
+/// URL's file name (see `source_file_name`); any other detected type is rejected.
 async fn unpack_by_mime_type(
     mime_type: &str,
-    response_bytes: &[u8],
-    response_bytes_owned: &bytes::Bytes,
+    download_path: &Path,
     artifact_source: &ArtifactSource,
     path: &Url,
     source_sandbox: &Path,
 ) -> Result<()> {
     match mime_type {
         "application/x-executable" | "application/x-mach-binary" | "text/x-shellscript" => {
-            let file_name = path
-                .path_segments()
-                .and_then(|mut segments| segments.next_back())
-                .filter(|&name| !name.is_empty())
-                .unwrap_or(&artifact_source.name);
+            let file_name = source_file_name(path, artifact_source)?;
 
-            let file_path = source_sandbox.join(file_name);
-
-            write(&file_path, response_bytes)
-                .await
-                .map_err(|e| anyhow!(e))?;
+            store_plain_file(
+                download_path,
+                &source_sandbox.join(file_name),
+                SOURCE_EXECUTABLE_MODE,
+            )
+            .await?;
         }
 
         "application/gzip" => {
-            let decoder = GzipDecoder::new(response_bytes);
+            let file = File::open(download_path).await.map_err(|e| anyhow!(e))?;
+            let decoder = GzipDecoder::new(BufReader::new(file));
             let mut archive = Archive::new(decoder);
 
             archive
@@ -130,7 +221,8 @@ async fn unpack_by_mime_type(
         }
 
         "application/x-bzip2" => {
-            let decoder = BzDecoder::new(response_bytes);
+            let file = File::open(download_path).await.map_err(|e| anyhow!(e))?;
+            let decoder = BzDecoder::new(BufReader::new(file));
             let mut archive = Archive::new(decoder);
 
             archive
@@ -141,14 +233,16 @@ async fn unpack_by_mime_type(
 
         "application/x-xz" => {
             let (async_reader, async_writer) = tokio::io::duplex(DUPLEX_BUF_SIZE);
-            // response_bytes_owned is borrowed; spawn_blocking's future must own
-            // its captures (cheap: Bytes::clone is a refcount bump).
-            let compressed = response_bytes_owned.clone();
+            // spawn_blocking's future must own its captures.
+            let compressed_path = download_path.to_path_buf();
             let url = path.to_string();
 
             let decompress_fut = tokio::task::spawn_blocking(move || {
                 let mut sync_writer = SyncIoBridge::new(async_writer);
-                let input = std::io::Cursor::new(compressed.as_ref());
+                let input = std::io::BufReader::new(
+                    std::fs::File::open(&compressed_path)
+                        .map_err(|e| anyhow!("failed to open download for {url}: {e}"))?,
+                );
                 let mut decoder = liblzma::read::XzDecoder::new(input);
                 std::io::copy(&mut decoder, &mut sync_writer)
                     .map_err(|e| anyhow!("xz decompression failed for {url}: {e}"))?;
@@ -172,23 +266,14 @@ async fn unpack_by_mime_type(
         }
 
         "application/zip" => {
-            let archive_sandbox_path = create_sandbox_file(Some("zip")).await?;
-
-            write(&archive_sandbox_path, response_bytes)
-                .await
-                .map_err(|e| anyhow!(e))?;
-
-            unpack_zip(&archive_sandbox_path, source_sandbox).await?;
-
-            remove_file(&archive_sandbox_path)
-                .await
-                .map_err(|e| anyhow!(e))?;
+            unpack_zip(&download_path.to_path_buf(), source_sandbox).await?;
         }
 
         _ => {
             bail!(
-                "'source.{}.path' unsupported mime-type detected: {:?}",
+                "'source.{}.path' unsupported mime-type {} for {:?}",
                 artifact_source.name,
+                mime_type,
                 artifact_source.path
             );
         }
@@ -197,9 +282,90 @@ async fn unpack_by_mime_type(
     Ok(())
 }
 
-/// Downloads an HTTP(S) artifact source into `source_sandbox`, detecting the payload's
-/// mime-type and unpacking it if it's a recognized archive format, or writing it as a
-/// plain file otherwise. Reports progress on `tx`.
+/// Streams the body of `response` to `download_path` and returns its first
+/// `MIME_SNIFF_SIZE` bytes for mime-type detection, so the download is never
+/// held in memory whole.
+async fn stream_response_to_file(
+    mut response: reqwest::Response,
+    download_path: &Path,
+) -> Result<Vec<u8>> {
+    let mut file = File::create(download_path).await.map_err(|e| anyhow!(e))?;
+    let mut head = Vec::with_capacity(MIME_SNIFF_SIZE);
+
+    while let Some(chunk) = response.chunk().await.map_err(|e| anyhow!(e))? {
+        if head.len() < MIME_SNIFF_SIZE {
+            let take = (MIME_SNIFF_SIZE - head.len()).min(chunk.len());
+            head.extend_from_slice(&chunk[..take]);
+        }
+
+        file.write_all(&chunk).await.map_err(|e| anyhow!(e))?;
+    }
+
+    file.flush().await.map_err(|e| anyhow!(e))?;
+
+    Ok(head)
+}
+
+/// Stores or unpacks a source downloaded to `download_path` into `source_sandbox`,
+/// by the mime-type detected from `head`, its leading bytes. Only a payload of
+/// undetected type is stored as a plain file, mode 0644, under the URL's file name;
+/// detected types are handled by `unpack_by_mime_type`.
+async fn unpack_download(
+    head: &[u8],
+    download_path: &Path,
+    artifact_source: &ArtifactSource,
+    path: &Url,
+    source_sandbox: &Path,
+    tx: &Sender<Result<PrepareArtifactResponse, Status>>,
+) -> Result<()> {
+    match infer::get(head) {
+        None => {
+            warn!(
+                "agent |> no mime-type detected for source: {}",
+                artifact_source.name
+            );
+
+            let file_name = source_file_name(path, artifact_source)?;
+
+            store_plain_file(
+                download_path,
+                &source_sandbox.join(file_name),
+                SOURCE_FILE_MODE,
+            )
+            .await
+        }
+
+        Some(kind) => {
+            info!(
+                "agent |> detected mime-type: {} for source: {}",
+                kind.mime_type(),
+                artifact_source.name
+            );
+
+            let _ = tx
+                .send(Ok(PrepareArtifactResponse {
+                    artifact: None,
+                    artifact_digest: None,
+                    artifact_output: Some(format!("unpack source: {path}")),
+                }))
+                .await
+                .map_err(|_| Status::internal("failed to send response"));
+
+            unpack_by_mime_type(
+                kind.mime_type(),
+                download_path,
+                artifact_source,
+                path,
+                source_sandbox,
+            )
+            .await
+        }
+    }
+}
+
+/// Downloads an HTTP(S) artifact source into `source_sandbox`, streaming it to a
+/// sandbox file so it is never held in memory whole, then stores or unpacks it with
+/// `unpack_download`. Reports progress on `tx`.
 async fn download_and_unpack_http_source(
     artifact_source: &ArtifactSource,
     source_sandbox: &Path,
@@ -223,65 +389,45 @@ async fn download_and_unpack_http_source(
         .await
         .map_err(|_| Status::internal("failed to send response"));
 
-    let response = reqwest::get(path.as_str()).await.map_err(|e| anyhow!(e))?;
+    let response = http_client()?
+        .get(path.as_str())
+        .send()
+        .await
+        .map_err(|e| anyhow!(e))?;
 
     if !response.status().is_success() {
-        bail!("URL not failed: {:?}", response.status());
+        bail!(
+            "'source.{}.path' download failed: {}",
+            artifact_source.name,
+            response.status()
+        );
     }
 
-    let response_bytes_owned = response.bytes().await.map_err(|e| anyhow!(e))?;
-    let response_bytes = response_bytes_owned.as_ref();
-    let response_kind = infer::get(response_bytes);
+    let download_path = create_sandbox_file(None).await?;
 
-    match response_kind {
-        None => {
-            warn!(
-                "agent |> no mime-type detected for source: {}",
-                artifact_source.name
-            );
+    let result = async {
+        let head = stream_response_to_file(response, &download_path).await?;
 
-            let file_name = path
-                .path_segments()
-                .and_then(|mut segments| segments.next_back())
-                .filter(|&name| !name.is_empty())
-                .unwrap_or(&artifact_source.name);
+        unpack_download(
+            &head,
+            &download_path,
+            artifact_source,
+            &path,
+            source_sandbox,
+            tx,
+        )
+        .await
+    }
+    .await;
 
-            let file_path = source_sandbox.join(file_name);
-
-            write(&file_path, response_bytes)
-                .await
-                .map_err(|e| anyhow!(e))?;
-        }
-
-        Some(kind) => {
-            info!(
-                "agent |> detected mime-type: {} for source: {}",
-                kind.mime_type(),
-                artifact_source.name
-            );
-
-            let _ = tx
-                .send(Ok(PrepareArtifactResponse {
-                    artifact: None,
-                    artifact_digest: None,
-                    artifact_output: Some(format!("unpack source: {path}")),
-                }))
-                .await
-                .map_err(|_| Status::internal("failed to send response"));
-
-            unpack_by_mime_type(
-                kind.mime_type(),
-                response_bytes,
-                &response_bytes_owned,
-                artifact_source,
-                &path,
-                source_sandbox,
-            )
-            .await?;
+    // A plain-file source was moved out of the download path.
+    if let Err(e) = remove_file(&download_path).await {
+        if e.kind() != std::io::ErrorKind::NotFound {
+            warn!("agent |> failed to remove download: {}", e);
         }
     }
 
-    Ok(())
+    result
 }
 
 /// Packs `source_sandbox_files` into a zstd archive and streams it to the registry's
@@ -1094,35 +1240,204 @@ mod tests {
         certificate_chain_and_service_account, write_service_keys,
     };
 
+    fn http_source(name: &str, path: &str) -> ArtifactSource {
+        ArtifactSource {
+            digest: None,
+            excludes: vec![],
+            includes: vec![],
+            name: name.to_string(),
+            path: path.to_string(),
+        }
+    }
+
+    fn file_name_for(name: &str, url: &str) -> anyhow::Result<String> {
+        source_file_name(&Url::parse(url)?, &http_source(name, url))
+    }
+
     #[tokio::test]
-    async fn unpack_shellscript_source_as_plain_file() -> anyhow::Result<()> {
+    async fn unpack_shellscript_source_as_executable_file() -> anyhow::Result<()> {
         let payload = b"#!/bin/sh\necho shell-source\n";
         let kind = infer::get(payload).ok_or_else(|| anyhow!("no MIME type detected"))?;
         assert_eq!(kind.mime_type(), "text/x-shellscript");
 
-        let source = ArtifactSource {
-            digest: None,
-            excludes: vec![],
-            includes: vec![],
-            name: "shell-script".to_string(),
-            path: "https://example.com/NVIDIA-Linux-x86_64-580.178.04.run".to_string(),
-        };
+        let source = http_source(
+            "shell-script",
+            "https://example.com/NVIDIA-Linux-x86_64-580.178.04.run",
+        );
         let path = Url::parse(&source.path)?;
         let sandbox = tempfile::tempdir()?;
-        let response_bytes_owned = bytes::Bytes::from_static(payload);
+        let download_path = sandbox.path().join("download");
+        let source_sandbox = sandbox.path().join("source");
+        tokio::fs::write(&download_path, payload).await?;
+        tokio::fs::create_dir(&source_sandbox).await?;
 
         unpack_by_mime_type(
             kind.mime_type(),
-            payload,
-            &response_bytes_owned,
+            &download_path,
             &source,
             &path,
-            sandbox.path(),
+            &source_sandbox,
         )
         .await?;
 
-        let source_path = sandbox.path().join("NVIDIA-Linux-x86_64-580.178.04.run");
-        assert_eq!(tokio::fs::read(source_path).await?, payload);
+        let source_path = source_sandbox.join("NVIDIA-Linux-x86_64-580.178.04.run");
+        assert_eq!(tokio::fs::read(&source_path).await?, payload);
+        let mode = tokio::fs::metadata(&source_path)
+            .await?
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, SOURCE_EXECUTABLE_MODE);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn unpack_gzip_source_from_download_file() -> anyhow::Result<()> {
+        use async_compression::tokio::write::GzipEncoder;
+        use tokio::io::AsyncWriteExt;
+
+        let sandbox = tempfile::tempdir()?;
+        let download_path = sandbox.path().join("download");
+        let source_sandbox = sandbox.path().join("source");
+        tokio::fs::create_dir(&source_sandbox).await?;
+
+        let mut builder = tokio_tar::Builder::new(GzipEncoder::new(Vec::new()));
+        let mut header = tokio_tar::Header::new_gnu();
+        let contents = b"archived\n";
+        header.set_size(contents.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder
+            .append_data(&mut header, "dir/file.txt", &contents[..])
+            .await?;
+        let mut encoder = builder.into_inner().await?;
+        encoder.shutdown().await?;
+        tokio::fs::write(&download_path, encoder.into_inner()).await?;
+
+        let source = http_source("archive", "https://example.com/archive.tar.gz");
+        let path = Url::parse(&source.path)?;
+        unpack_by_mime_type(
+            "application/gzip",
+            &download_path,
+            &source,
+            &path,
+            &source_sandbox,
+        )
+        .await?;
+
+        assert_eq!(
+            tokio::fs::read(source_sandbox.join("dir/file.txt")).await?,
+            b"archived\n"
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn unpack_unsupported_mime_type_names_the_type() -> anyhow::Result<()> {
+        let source = http_source("image", "https://example.com/logo.png");
+        let path = Url::parse(&source.path)?;
+        let sandbox = tempfile::tempdir()?;
+        let download_path = sandbox.path().join("download");
+        tokio::fs::write(&download_path, b"\x89PNG\r\n\x1a\n").await?;
+
+        let err = unpack_by_mime_type("image/png", &download_path, &source, &path, sandbox.path())
+            .await
+            .err()
+            .ok_or_else(|| anyhow!("unsupported mime-type was accepted"))?;
+
+        assert!(err.to_string().contains("unsupported mime-type image/png"));
+        Ok(())
+    }
+
+    #[test]
+    fn source_file_name_uses_last_url_segment() -> anyhow::Result<()> {
+        assert_eq!(
+            file_name_for("src", "https://host/dir/tool-1.0.run")?,
+            "tool-1.0.run"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn source_file_name_percent_decodes_segment() -> anyhow::Result<()> {
+        assert_eq!(
+            file_name_for("src", "https://host/foo%20bar.run")?,
+            "foo bar.run"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn source_file_name_falls_back_to_source_name() -> anyhow::Result<()> {
+        assert_eq!(file_name_for("tool", "https://host/")?, "tool");
+        assert_eq!(file_name_for("tool", "https://host/dir/")?, "tool");
+        Ok(())
+    }
+
+    #[test]
+    fn source_file_name_rejects_paths_outside_sandbox() {
+        for (name, url) in [
+            ("../../../tmp/x", "https://host/"),
+            ("/abs/path", "https://host/dir/"),
+            ("a/b", "https://host/"),
+            ("..", "https://host/"),
+            (".", "https://host/"),
+            ("src", "https://host/..%2F..%2Fetc%2Fpasswd"),
+            ("src", "https://host/a%5Cb"),
+        ] {
+            assert!(
+                file_name_for(name, url).is_err(),
+                "accepted {name:?} for {url:?}"
+            );
+        }
+    }
+
+    /// Serves `body` once over HTTP/1.1 on a local port and returns its URL.
+    async fn serve_once(body: &'static [u8], file_name: &str) -> anyhow::Result<String> {
+        use tokio::io::AsyncWriteExt;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let addr = listener.local_addr()?;
+
+        tokio::spawn(async move {
+            if let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = [0u8; 1024];
+                let _ = stream.read(&mut request).await;
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(header.as_bytes()).await;
+                let _ = stream.write_all(body).await;
+            }
+        });
+
+        Ok(format!("http://{addr}/{file_name}"))
+    }
+
+    #[tokio::test]
+    async fn streamed_undetected_download_is_stored_as_plain_file() -> anyhow::Result<()> {
+        let payload: &'static [u8] = b"plain text source\n";
+        let url = serve_once(payload, "notes%20v1.txt").await?;
+        let source = http_source("notes", &url);
+        let sandbox = tempfile::tempdir()?;
+        let path = Url::parse(&url)?;
+        let download_path = sandbox.path().join("download");
+        let source_sandbox = sandbox.path().join("source");
+        tokio::fs::create_dir(&source_sandbox).await?;
+        let (tx, _rx) = channel(16);
+
+        let response = http_client()?.get(url.as_str()).send().await?;
+        let head = stream_response_to_file(response, &download_path).await?;
+        unpack_download(&head, &download_path, &source, &path, &source_sandbox, &tx).await?;
+
+        assert!(!download_path.exists());
+        let source_path = source_sandbox.join("notes v1.txt");
+        assert_eq!(tokio::fs::read(&source_path).await?, payload);
+        let mode = tokio::fs::metadata(&source_path)
+            .await?
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, SOURCE_FILE_MODE);
         Ok(())
     }
 
