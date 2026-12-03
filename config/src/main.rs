@@ -20,7 +20,12 @@ async fn main() -> Result<()> {
         "vorpal" => Vorpal::new().build(&mut context).await?,
         "vorpal-container-image" => VorpalContainerImage::new().build(&mut context).await?,
         "vorpal-os-builder" => {
-            VorpalOsImage::new(VorpalOsFlavour::Builder)
+            VorpalOsImage::new(VorpalOsFlavour::Builder, false)
+                .build(&mut context)
+                .await?
+        }
+        "vorpal-iso-builder" => {
+            VorpalOsImage::new(VorpalOsFlavour::Builder, true)
                 .build(&mut context)
                 .await?
         }

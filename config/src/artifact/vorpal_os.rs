@@ -2,29 +2,30 @@ use crate::artifact::vorpal::Vorpal;
 use anyhow::Result;
 use vorpal_sdk::{
     artifact::{
-        git::Git, linux_vorpal::LinuxVorpal, protoc::Protoc, rust_toolchain::RustToolchain,
-        vorpal_os::VorpalOs, vorpal_os::VorpalOsFlavour,
+        git::Git, iso_image::IsoImage, linux_vorpal::LinuxVorpal, protoc::Protoc,
+        rust_toolchain::RustToolchain, vorpal_os::VorpalOs, vorpal_os::VorpalOsFlavour,
     },
     context::ConfigContext,
 };
 
-/// Builds the Builder Vorpal OS root filesystem.
+/// Builds a Builder Vorpal OS root filesystem and optionally packages it as an ISO.
 pub struct VorpalOsImage {
     flavour: VorpalOsFlavour,
+    iso: bool,
 }
 
 impl VorpalOsImage {
-    /// Creates a Builder root filesystem.
+    /// Creates a Builder root filesystem with optional ISO packaging.
     #[must_use]
-    pub fn new(flavour: VorpalOsFlavour) -> Self {
-        Self { flavour }
+    pub fn new(flavour: VorpalOsFlavour, iso: bool) -> Self {
+        Self { flavour, iso }
     }
 
-    /// Builds the operating-system artifact.
+    /// Builds the operating-system artifact and optionally its ISO.
     ///
     /// # Errors
     ///
-    /// Returns an error if a config-owned artifact or OS fails to build.
+    /// Returns an error if a config-owned artifact, OS, or ISO fails to build.
     pub async fn build(self, context: &mut ConfigContext) -> Result<String> {
         let linux_vorpal = LinuxVorpal::new().build(context).await?;
         let rust_toolchain = RustToolchain::new().build(context).await?;
@@ -43,6 +44,15 @@ impl VorpalOsImage {
             .build(context)
             .await?;
 
-        Ok(os)
+        if self.iso {
+            let iso_name = format!("vorpal-iso-{suffix}");
+            let iso_alias = format!("{iso_name}:latest");
+            IsoImage::new(&iso_name, &os)
+                .with_aliases(vec![&iso_alias])
+                .build(context)
+                .await
+        } else {
+            Ok(os)
+        }
     }
 }

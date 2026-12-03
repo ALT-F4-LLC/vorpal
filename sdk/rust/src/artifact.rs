@@ -8,6 +8,10 @@ pub mod bc;
 pub mod bubblewrap;
 /// Artifact for the Bun JavaScript runtime.
 pub mod bun;
+/// Artifact for the `BusyBox` multi-call binary.
+pub mod busybox;
+/// Artifact for the `bzip2` compressor.
+pub mod bzip2;
 /// Artifact for the Cargo package manager.
 pub mod cargo;
 /// Artifact for the `cargo clippy` lint tool.
@@ -42,6 +46,10 @@ pub mod gopls;
 pub mod gperf;
 /// Artifact for the `grpcurl` gRPC client tool.
 pub mod grpcurl;
+/// Artifact for the GRUB bootloader.
+pub mod grub;
+/// Artifact for building bootable ISO images.
+pub mod iso_image;
 /// Artifact for the pure-Python Jinja2 package.
 pub mod jinja2;
 /// Artifact for Linux kernel module utilities.
@@ -66,6 +74,8 @@ pub mod linux_vorpal;
 pub mod linux_vorpal_slim;
 /// Artifact for the Meson build system.
 pub mod meson;
+/// Artifact for GNU mtools.
+pub mod mtools;
 /// Artifact for the Ninja build system.
 pub mod ninja;
 /// Artifact for the Node.js JavaScript runtime.
@@ -97,6 +107,8 @@ pub mod rustc;
 /// Artifact for the `rustfmt` Rust source formatter.
 pub mod rustfmt;
 mod script_utils;
+/// Artifact for `SquashFS` utilities.
+pub mod squashfs_tools;
 /// Artifact for the `staticcheck` Go linter.
 pub mod staticcheck;
 /// Helpers for building the steps that make up an artifact.
@@ -111,6 +123,8 @@ pub mod util_linux_login;
 pub mod uv;
 /// Artifact for the Builder Vorpal operating-system root filesystem.
 pub mod vorpal_os;
+/// Artifact for GNU xorriso.
+pub mod xorriso;
 
 /// A named, optionally required build variable read from the config context.
 pub struct Argument<'a> {

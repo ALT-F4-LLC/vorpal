@@ -97,6 +97,22 @@ digest = "9ee58bb01b51d1e0ba56a5e734d18c40a7d1fb9a484db6509a73c0cf192ab997"
 platform = "x86_64-linux"
 
 [[sources]]
+name = "busybox"
+path = "https://busybox.net/downloads/busybox-1.37.0.tar.bz2"
+includes = []
+excludes = []
+digest = "55b9dd6f0b65381e082510c9afe581f9de4575e04c1b18cca6d1fb859b5284c7"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "bzip2"
+path = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+includes = []
+excludes = []
+digest = "7174865c19d2c05fe3e04c712fee4e2b7d7acaf13e6cfdf01f469016b5e8f007"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "cargo"
 path = "https://sdk.vorpal.build/source/cargo-1.100.0-aarch64-apple-darwin.tar.gz"
 includes = []
@@ -681,6 +697,14 @@ digest = "480204bca87bea23c54741e9e0f6becbce0f1dd27bf047f0e8c84fef0e80f77c"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "grub"
+path = "https://mirrors.kernel.org/gnu/grub/grub-2.12.tar.xz"
+includes = []
+excludes = []
+digest = "e442178c4d2da8750c1252b3ff8ec72050c5d8b65f461887e0fe5fcbdf48d432"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "gzip"
 path = "https://sdk.vorpal.build/source/gzip-1.14.tar.gz"
 includes = []
@@ -879,6 +903,14 @@ includes = []
 excludes = []
 digest = "837f1bf914eb615761136e6bcd2d49502865b18c0f0d18b4decb513355c4449b"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "mtools"
+path = "https://mirrors.kernel.org/gnu/mtools/mtools-4.0.49.tar.gz"
+includes = []
+excludes = []
+digest = "b739723c7deecaeb1a8ee1eddefdb99a6a6c00a880cb5a8cc4a7fe20c26def62"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "ncurses"
@@ -1345,6 +1377,14 @@ digest = "434ff552af89340088e0d8cb206c251761297909bbee401176bc8f655e8e7cf2"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "squashfs-tools"
+path = "https://github.com/plougher/squashfs-tools/archive/refs/tags/4.7.tar.gz"
+includes = []
+excludes = []
+digest = "85659d12758d418c7e9c10d5aeedd4658e6acc93b7eec72802491e4a91a53c77"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "staticcheck"
 path = "https://sdk.vorpal.build/source/staticcheck-2026.2.2.tar.gz"
 includes = []
@@ -1511,6 +1551,14 @@ includes = []
 excludes = []
 digest = "fe8de6915a3052cf582978ab725b113f6842e4083a6546bbaed7159348c31e7e"
 platform = "aarch64-darwin"
+
+[[sources]]
+name = "xorriso"
+path = "https://mirrors.kernel.org/gnu/xorriso/xorriso-1.5.6.pl02.tar.gz"
+includes = []
+excludes = []
+digest = "d30692a215c0e786a418819a1bc7b3c87ed9e11167f826cedc7ac6c52243b44a"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "xz"
