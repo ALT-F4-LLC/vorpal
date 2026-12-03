@@ -43,7 +43,7 @@ Sources define the input files for your build. Each source has:
 - **Includes/excludes** -- file patterns to filter which files are included
 - A **digest** -- SHA-256 hash of the source content, computed automatically
 
-For local sources, Vorpal reads files from disk and computes their content hash. For HTTP sources, Vorpal downloads the archive, auto-detects its format (gzip, bzip2, xz, zip), unpacks it, and computes the hash of the contents.
+For local sources, Vorpal reads files from disk and computes their content hash. For HTTP sources, Vorpal downloads the file and auto-detects its format: archives (gzip, bzip2, xz, zip) are unpacked; executables and `#!` scripts are stored as-is, executable (mode 0755), under the URL's file name; a file whose type is not detected (a patch, a certificate) is stored as-is (mode 0644) under the URL's file name; any other detected type is rejected. Vorpal then computes the hash of the contents.
 
 ### Lockfile
 

@@ -29,6 +29,7 @@ liblzma = { version = "0.4.6", features = ["static"] }
 moka = { version = "0.12.13", features = ["future"] }
 oauth2 = { version = "5.0.0", features = ["reqwest"] }
 path-clean = { version = "1.0.1" }
+percent-encoding = { version = "2.3.2" }
 petgraph = { version = "0.8.3" }
 port-selector = { version = "0.1.6" }
 prost = { version = "0.14.3" }
