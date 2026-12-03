@@ -176,3 +176,24 @@ Not all built-in artifacts are available in every SDK. The tables below indicate
 | Artifact | Description | Rust | Go | Python | TypeScript |
 |----------|-------------|:----:|:--:|:------:|:----------:|
 | `OciImage` | OCI container image builder | ✅ | ✅ | ✅ | ✅ |
+
+### Vorpal OS
+
+`VorpalOs` assembles Builder and Server root filesystems with systemd,
+networking, PAM/logind, and the Vorpal build services. Server adds
+virtualization, container, storage, and network support.
+
+### ISO images
+
+`IsoImage` packages a Builder or Server root filesystem as bootable BIOS and
+UEFI media, including the `vorpal-install` installer.
+
+| Artifact | Description | Rust | Go | Python | TypeScript |
+|----------|-------------|:----:|:--:|:------:|:----------:|
+| `Busybox` | Static multi-call binary for the initramfs | ✅ | — | — | — |
+| `Bzip2` | Compressor needed to build BusyBox | ✅ | — | — | — |
+| `Grub` | BIOS and UEFI bootloader | ✅ | — | — | — |
+| `IsoImage` | Hybrid BIOS/UEFI ISO packager for a Vorpal OS artifact | ✅ | — | — | — |
+| `Mtools` | DOS filesystem utilities used to create bootable media | ✅ | — | — | — |
+| `SquashfsTools` | SquashFS image creation and extraction utilities | ✅ | — | — | — |
+| `Xorriso` | ISO 9660 image creation utility | ✅ | — | — | — |
