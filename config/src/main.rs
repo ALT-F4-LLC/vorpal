@@ -24,8 +24,18 @@ async fn main() -> Result<()> {
                 .build(&mut context)
                 .await?
         }
+        "vorpal-os-server" => {
+            VorpalOsImage::new(VorpalOsFlavour::Server, false)
+                .build(&mut context)
+                .await?
+        }
         "vorpal-iso-builder" => {
             VorpalOsImage::new(VorpalOsFlavour::Builder, true)
+                .build(&mut context)
+                .await?
+        }
+        "vorpal-iso-server" => {
+            VorpalOsImage::new(VorpalOsFlavour::Server, true)
                 .build(&mut context)
                 .await?
         }

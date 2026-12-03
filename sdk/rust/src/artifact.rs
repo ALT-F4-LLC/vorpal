@@ -121,7 +121,7 @@ pub mod systemd;
 pub mod util_linux_login;
 /// Artifact for the `uv` Python package manager.
 pub mod uv;
-/// Artifact for the Builder Vorpal operating-system root filesystem.
+/// Artifact for Builder or Server Vorpal operating-system root filesystems.
 pub mod vorpal_os;
 /// Artifact for GNU xorriso.
 pub mod xorriso;

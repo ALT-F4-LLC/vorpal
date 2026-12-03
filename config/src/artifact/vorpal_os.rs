@@ -8,14 +8,14 @@ use vorpal_sdk::{
     context::ConfigContext,
 };
 
-/// Builds a Builder Vorpal OS root filesystem and optionally packages it as an ISO.
+/// Builds a Builder or Server Vorpal OS root filesystem and optionally its ISO.
 pub struct VorpalOsImage {
     flavour: VorpalOsFlavour,
     iso: bool,
 }
 
 impl VorpalOsImage {
-    /// Creates a Builder root filesystem with optional ISO packaging.
+    /// Creates a Builder or Server root filesystem with optional ISO packaging.
     #[must_use]
     pub fn new(flavour: VorpalOsFlavour, iso: bool) -> Self {
         Self { flavour, iso }
@@ -34,6 +34,7 @@ impl VorpalOsImage {
         let git = Git::new().build(context).await?;
         let suffix = match self.flavour {
             VorpalOsFlavour::Builder => "builder",
+            VorpalOsFlavour::Server => "server",
         };
         let os_name = format!("vorpal-os-{suffix}");
         let os_alias = format!("{os_name}:latest");

@@ -22,6 +22,8 @@ use super::script_utils::shell_quote;
 pub enum VorpalOsFlavour {
     /// Minimal build host with systemd and the core Vorpal services.
     Builder,
+    /// General-purpose server with virtualization and container support.
+    Server,
 }
 
 /// Builder for a root filesystem assembled from a Vorpal OS flavour.
@@ -318,14 +320,68 @@ fn kernel_config(
     flavour: VorpalOsFlavour,
     system: crate::api::artifact::ArtifactSystem,
 ) -> Vec<&'static str> {
-    match (flavour, system) {
-        (VorpalOsFlavour::Builder, _) => vec![],
+    if flavour == VorpalOsFlavour::Builder {
+        return vec![];
     }
+
+    let mut config = vec![
+        "CONFIG_VIRTUALIZATION=y",
+        "CONFIG_VFIO=m",
+        "CONFIG_VFIO_PCI=m",
+        "CONFIG_VHOST_NET=m",
+        "CONFIG_TUN=m",
+        "CONFIG_MEMCG=y",
+        "CONFIG_CGROUP_BPF=y",
+        "CONFIG_BPF_SYSCALL=y",
+        "CONFIG_CGROUP_DEVICE=y",
+        "CONFIG_CGROUP_FREEZER=y",
+        "CONFIG_CGROUP_SCHED=y",
+        "CONFIG_BLK_CGROUP=y",
+        "CONFIG_CPUSETS=y",
+        "CONFIG_POSIX_MQUEUE=y",
+        "CONFIG_VETH=m",
+        "CONFIG_BRIDGE=m",
+        "CONFIG_BRIDGE_NETFILTER=m",
+        "CONFIG_MACVLAN=m",
+        "CONFIG_IPVLAN=m",
+        "CONFIG_VXLAN=m",
+        "CONFIG_DUMMY=m",
+        "CONFIG_WIREGUARD=m",
+        "CONFIG_NF_TABLES=m",
+        "CONFIG_NFT_NAT=m",
+        "CONFIG_NFT_MASQ=m",
+        "CONFIG_NFT_CT=m",
+        "CONFIG_NF_NAT=m",
+        "CONFIG_IP_NF_NAT=m",
+        "CONFIG_IP_NF_TARGET_MASQUERADE=m",
+        "CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=m",
+        "CONFIG_NETFILTER_XT_MATCH_CONNTRACK=m",
+        "CONFIG_NETFILTER_XT_MARK=m",
+        "CONFIG_NETFILTER_ADVANCED=y",
+        "CONFIG_NF_TABLES_INET=y",
+        "CONFIG_FUSE_FS=m",
+        "CONFIG_ZRAM=m",
+        "CONFIG_NTFS3_FS=m",
+        "CONFIG_EXFAT_FS=m",
+        "CONFIG_BTRFS_FS=m",
+        "CONFIG_XFS_FS=m",
+        "CONFIG_NLS_UTF8=m",
+        "CONFIG_NLS_ISO8859_1=m",
+        "CONFIG_TCG_TPM=y",
+        "CONFIG_TCG_CRB=m",
+        "CONFIG_TCG_TIS=m",
+    ];
+    match system {
+        X8664Linux => config.extend(["CONFIG_KVM=m", "CONFIG_KVM_AMD=m"]),
+        Aarch64Linux => config.push("CONFIG_KVM=y"),
+        _ => {}
+    }
+    config
 }
 
 fn firmware_paths(flavour: VorpalOsFlavour) -> Vec<&'static str> {
     match flavour {
-        VorpalOsFlavour::Builder => vec!["rtl_nic"],
+        VorpalOsFlavour::Builder | VorpalOsFlavour::Server => vec!["rtl_nic"],
     }
 }
 
@@ -385,8 +441,20 @@ mod tests {
     }
 
     #[test]
-    fn builder_firmware_paths_match() {
+    fn firmware_paths_match_builder_and_server() {
         assert_eq!(firmware_paths(VorpalOsFlavour::Builder), ["rtl_nic"]);
+        assert_eq!(firmware_paths(VorpalOsFlavour::Server), ["rtl_nic"]);
+    }
+
+    #[test]
+    fn server_kernel_options_respect_architecture() {
+        let x86 = kernel_config(VorpalOsFlavour::Server, X8664Linux);
+        assert!(x86.contains(&"CONFIG_KVM=m"));
+        assert!(x86.contains(&"CONFIG_KVM_AMD=m"));
+
+        let arm = kernel_config(VorpalOsFlavour::Server, Aarch64Linux);
+        assert!(arm.contains(&"CONFIG_KVM=y"));
+        assert!(!arm.contains(&"CONFIG_KVM_AMD=m"));
     }
 
     #[test]

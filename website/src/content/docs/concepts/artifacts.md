@@ -179,13 +179,14 @@ Not all built-in artifacts are available in every SDK. The tables below indicate
 
 ### Vorpal OS
 
-`VorpalOs` assembles a Builder root filesystem with systemd, networking,
-PAM/logind, and the Vorpal build services.
+`VorpalOs` assembles Builder and Server root filesystems with systemd,
+networking, PAM/logind, and the Vorpal build services. Server adds
+virtualization, container, storage, and network support.
 
 ### ISO images
 
-`IsoImage` packages a Builder root filesystem as bootable BIOS and UEFI media,
-including the `vorpal-install` installer.
+`IsoImage` packages a Builder or Server root filesystem as bootable BIOS and
+UEFI media, including the `vorpal-install` installer.
 
 | Artifact | Description | Rust | Go | Python | TypeScript |
 |----------|-------------|:----:|:--:|:------:|:----------:|
