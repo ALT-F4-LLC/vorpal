@@ -2,6 +2,8 @@ use crate::{api, context};
 use anyhow::{bail, Result};
 use indoc::formatdoc;
 
+/// Artifact for the `bc` arbitrary precision calculator.
+pub mod bc;
 /// Artifact for the Bun JavaScript runtime.
 pub mod bun;
 /// Artifact for the Cargo package manager.
@@ -12,6 +14,10 @@ pub mod clippy;
 pub mod cpython;
 /// Artifact for the `crane` OCI image tool.
 pub mod crane;
+/// Artifact for elfutils' `libelf` library.
+pub mod elfutils;
+/// Artifact for GNU Flex.
+pub mod flex;
 /// Artifact for the GitHub CLI (`gh`).
 pub mod gh;
 /// Artifact for the Git version control tool.
@@ -24,18 +30,28 @@ pub mod goimports;
 pub mod gopls;
 /// Artifact for the `grpcurl` gRPC client tool.
 pub mod grpcurl;
+/// Artifact for Linux kernel module utilities.
+pub mod kmod;
 /// Language-specific artifact builders (Go, Python, Rust, TypeScript).
 pub mod language;
 /// Artifact for the Debian Linux base image.
 pub mod linux_debian;
+/// Artifact for a Linux kernel.
+pub mod linux_kernel;
 /// Artifact for the `linux-vorpal` sandbox root filesystem.
 pub mod linux_vorpal;
 /// Artifact for the slimmed-down `linux-vorpal` sandbox root filesystem.
 pub mod linux_vorpal_slim;
+/// Artifact for the Meson build system.
+pub mod meson;
+/// Artifact for the Ninja build system.
+pub mod ninja;
 /// Artifact for the Node.js JavaScript runtime.
 pub mod nodejs;
 /// Artifact for building OCI container images.
 pub mod oci_image;
+/// Artifact for `pkg-config`, built from source.
+pub mod pkg_config;
 /// Artifact for the pnpm package manager.
 pub mod pnpm;
 /// Artifact for the Protocol Buffers compiler (`protoc`).
