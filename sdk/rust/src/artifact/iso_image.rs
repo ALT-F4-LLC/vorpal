@@ -311,7 +311,7 @@ mod tests {
     }
 
     #[test]
-    fn generated_builder_scripts_expand_serial_and_parse_with_bash() -> Result<(), Box<dyn Error>> {
+    fn generated_desktop_scripts_expand_serial_and_parse_with_bash() -> Result<(), Box<dyn Error>> {
         for (serial, platform, binary, bios, x86_64) in [
             ("ttyS0", "x86_64-efi", "BOOTX64.EFI", true, true),
             ("ttyAMA0", "arm64-efi", "BOOTAA64.EFI", false, false),
@@ -320,7 +320,7 @@ mod tests {
                 busybox: "/busybox",
                 grub: "/grub",
                 mtools: "/mtools",
-                name: "vorpal-iso-builder",
+                name: "vorpal-iso-desktop",
                 os: "/vorpal-os",
                 rsync: "/rsync",
                 squashfs_tools: "/squashfs-tools",
