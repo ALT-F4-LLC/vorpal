@@ -17,6 +17,14 @@ digest = "8e8da18fe5560d744bd6ca32d4128badb699394567b6b7ae18b8a734268655a4"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "bc"
+path = "https://github.com/gavinhoward/bc/releases/download/7.0.3/bc-7.0.3.tar.xz"
+includes = []
+excludes = []
+digest = "90c1b1bc8f168adb4d7a8fb3045518691e398ccec6860349deefc9effaaf1cc6"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "binutils"
 path = "https://sdk.vorpal.build/source/binutils-2.45.tar.gz"
 includes = []
@@ -273,6 +281,14 @@ digest = "7e416707fa95ffddaae20d11541834bad8d6df24b6bcc8044c2f16a7fb27755e"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "elfutils"
+path = "https://sourceware.org/elfutils/ftp/0.193/elfutils-0.193.tar.bz2"
+includes = []
+excludes = []
+digest = "e0e73503aa3c596dfbd686ef5fce8fc33f7d056d3b0e0276727f67dba1053b3b"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "file"
 path = "https://sdk.vorpal.build/source/file-5.46.tar.gz"
 includes = []
@@ -303,6 +319,14 @@ includes = []
 excludes = []
 digest = "242f804d87a5036bb0fab99966227dc61e853e5a67e1b10c3cc45681c792657e"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "flex"
+path = "https://github.com/westes/flex/releases/download/v2.6.4/flex-2.6.4.tar.gz"
+includes = []
+excludes = []
+digest = "8008325ebd8edd480c19c9002bdb38de03a308fa94eeb2d65f4e5e0050b486e8"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "gawk"
@@ -625,6 +649,14 @@ digest = "82c708cb0f1ae98c1bcd38edb744ece2cc13cbbd65379a11ff030f86a140ce3d"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "kmod"
+path = "https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.2.tar.xz"
+includes = []
+excludes = []
+digest = "cf637594cefe5ee4d17f4add4b9258eb1e021fc4ce509f6197964416f8296d50"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "libidn2"
 path = "https://sdk.vorpal.build/source/libidn2-2.3.8.tar.gz"
 includes = []
@@ -721,6 +753,14 @@ digest = "8dfe7b0e51b3e190cd75e046880855ac1be76cf36961e5cfcc82bfa91b2c3ba8"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "meson"
+path = "https://github.com/mesonbuild/meson/releases/download/1.9.1/meson-1.9.1.tar.gz"
+includes = []
+excludes = []
+digest = "b720a144ad506a6504f29ab6d79624a61c52424619b9fad9a50ab83d785c53d5"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "mpc"
 path = "https://sdk.vorpal.build/source/mpc-1.3.1.tar.gz"
 includes = []
@@ -767,6 +807,14 @@ includes = []
 excludes = []
 digest = "e67077219f4e56cc6cc56958104a9271871ef65ef7985081aced1fd5024f9f47"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "ninja"
+path = "https://github.com/ninja-build/ninja/archive/refs/tags/v1.13.1.tar.gz"
+includes = []
+excludes = []
+digest = "5b2f1ba6a762a481ec0ba4296fb1961f8bb1444b098fe4fbcbe17d57d51bc64a"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "nodejs"
@@ -847,6 +895,14 @@ includes = []
 excludes = []
 digest = "43a6f8cf15fcedeb66e95c4957ec8bc43db40515de89483e507c01c255fce853"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "pkg-config"
+path = "https://pkgconfig.freedesktop.org/releases/pkg-config-0.29.2.tar.gz"
+includes = []
+excludes = []
+digest = "db043f5df7971d9bf97a81c75a46c4656e1a6235c05edad48d11a9314df5363f"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "pnpm"
