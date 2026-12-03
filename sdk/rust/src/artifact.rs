@@ -16,6 +16,8 @@ pub mod bzip2;
 pub mod cargo;
 /// Artifact for the `cargo clippy` lint tool.
 pub mod clippy;
+/// Artifact for the `CMake` build system.
+pub mod cmake;
 /// Artifact for the `CPython` interpreter.
 pub mod cpython;
 /// Artifact for the `crane` OCI image tool.
@@ -26,7 +28,7 @@ pub mod dbus_broker;
 pub mod dosfstools;
 /// Artifact for the ext2/3/4 filesystem utilities.
 pub mod e2fsprogs;
-/// Artifact for elfutils' `libelf` library.
+/// Artifact for elfutils' `libelf`.
 pub mod elfutils;
 /// Artifact for the Expat XML parser library.
 pub mod expat;
@@ -58,6 +60,12 @@ pub mod kmod;
 pub mod language;
 /// Artifact for Linux capabilities support.
 pub mod libcap;
+/// Artifact for `libdrm` (Direct Rendering Manager userspace library).
+pub mod libdrm;
+/// Artifact for the `libffi` foreign function interface library.
+pub mod libffi;
+/// Artifact for GL Vendor-Neutral Dispatch libraries.
+pub mod libglvnd;
 /// Artifact for the `libxcrypt` password hashing library.
 pub mod libxcrypt;
 /// Artifact for the Debian Linux base image.
@@ -72,6 +80,12 @@ pub mod linux_pam;
 pub mod linux_vorpal;
 /// Artifact for the slimmed-down `linux-vorpal` sandbox root filesystem.
 pub mod linux_vorpal_slim;
+/// Artifact for a minimal LLVM runtime (`libLLVM` + `llvm-config`).
+pub mod llvm;
+/// Artifact for the pure-Python `Mako`, `MarkupSafe`, and `PyYAML` packages.
+pub mod mako;
+/// Artifact for Mesa GPU drivers (`virgl` + `llvmpipe`).
+pub mod mesa;
 /// Artifact for the Meson build system.
 pub mod meson;
 /// Artifact for GNU mtools.
@@ -80,6 +94,8 @@ pub mod mtools;
 pub mod ninja;
 /// Artifact for the Node.js JavaScript runtime.
 pub mod nodejs;
+/// Artifact for NVIDIA's proprietary GPU driver.
+pub mod nvidia_driver;
 /// Artifact for building OCI container images.
 pub mod oci_image;
 /// Artifact for `pkg-config`, built from source.
@@ -121,8 +137,12 @@ pub mod systemd;
 pub mod util_linux_login;
 /// Artifact for the `uv` Python package manager.
 pub mod uv;
-/// Artifact for Builder or Server Vorpal operating-system root filesystems.
+/// Artifact for a flavoured Vorpal operating-system root filesystem.
 pub mod vorpal_os;
+/// Artifact for Wayland core libraries.
+pub mod wayland;
+/// Artifact for `wayland-protocols`.
+pub mod wayland_protocols;
 /// Artifact for GNU xorriso.
 pub mod xorriso;
 

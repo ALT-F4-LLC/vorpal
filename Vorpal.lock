@@ -177,6 +177,14 @@ digest = "9c12a614b6bf271999a586ffc21ecb7de15e7bc9080179bfba3a7e7cff5449d0"
 platform = "x86_64-linux"
 
 [[sources]]
+name = "cmake"
+path = "https://github.com/Kitware/CMake/releases/download/v4.0.3/cmake-4.0.3-linux-x86_64.tar.gz"
+includes = []
+excludes = []
+digest = "3993017110c8b258a4f8e1f7aad064c02e2d4b1c4c5187341a8dcf39a28b13e9"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "coreutils"
 path = "https://sdk.vorpal.build/source/coreutils-9.7.tar.gz"
 includes = []
@@ -745,6 +753,30 @@ digest = "035dd35db8d4633f5c87437297248feb7f6bf3bb69c9dc1e5d966e5d87a2b23f"
 platform = "x86_64-linux"
 
 [[sources]]
+name = "libdrm"
+path = "https://dri.freedesktop.org/libdrm/libdrm-2.4.125.tar.xz"
+includes = []
+excludes = []
+digest = "c8ee13d85a76e4c94cbd008583730a92d39fac10f61bc121a4052ee254f71bdb"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "libffi"
+path = "https://github.com/libffi/libffi/releases/download/v3.4.8/libffi-3.4.8.tar.gz"
+includes = []
+excludes = []
+digest = "592c0855d38c1f3eb67b1169902d2eb4acffb945c882877e3fb073628a576db9"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "libglvnd"
+path = "https://gitlab.freedesktop.org/glvnd/libglvnd/-/archive/v1.7.0/libglvnd-v1.7.0.tar.gz"
+includes = []
+excludes = []
+digest = "d52fa8b1ed0022e5322f51f907ed3d0ae8bb606fac37018c49a6b07ef8ef07de"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "libidn2"
 path = "https://sdk.vorpal.build/source/libidn2-2.3.8.tar.gz"
 includes = []
@@ -833,6 +865,30 @@ digest = "81eebb39b154cbc2425c8d4854d2856cbd0e91bdc342f3655b86e53af67f08d7"
 platform = "x86_64-linux"
 
 [[sources]]
+name = "llvm"
+path = "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/llvm-20.1.8.src.tar.xz"
+includes = []
+excludes = []
+digest = "06a263de24cb04c9e89e90da5ed2a7e0b42cbf6b76ffc727bc495ada20b04fe1"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "llvm-cmake"
+path = "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/cmake-20.1.8.src.tar.xz"
+includes = []
+excludes = []
+digest = "c1c9ffcc880af79e091d23ad36e915465e2d758f7b64ddf221a8e159446e27aa"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "llvm-third-party"
+path = "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/third-party-20.1.8.src.tar.xz"
+includes = []
+excludes = []
+digest = "9d67cc57fbb842570103ed2aeaa1ab74054705808781088aa873aa1bec914813"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "m4"
 path = "https://sdk.vorpal.build/source/m4-1.4.20.tar.gz"
 includes = []
@@ -863,6 +919,30 @@ includes = []
 excludes = []
 digest = "8dfe7b0e51b3e190cd75e046880855ac1be76cf36961e5cfcc82bfa91b2c3ba8"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "mako"
+path = "https://files.pythonhosted.org/packages/source/M/Mako/mako-1.3.10.tar.gz"
+includes = []
+excludes = []
+digest = "721ba00759798e38d5c6d93bb3a6fc88323b573fee2bd4ef0db1eb8ba04b3466"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "markupsafe"
+path = "https://files.pythonhosted.org/packages/source/M/MarkupSafe/markupsafe-3.0.3.tar.gz"
+includes = []
+excludes = []
+digest = "3c796bff3a16d5fc4108e62a7ae58052fe8ce96aa20c8e9785d2b4c27b693e75"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "mesa"
+path = "https://archive.mesa3d.org/mesa-25.0.7.tar.xz"
+includes = []
+excludes = []
+digest = "74390c355a2582e6f387fd963daa2fb69687e0c0b82437901eac9b413b5b6518"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "meson"
@@ -969,6 +1049,14 @@ digest = "f288eb13af5e4c4d55ff5ed9d78546f0a8b3fb109668bcda47872ce3b4f065a0"
 platform = "x86_64-darwin"
 
 [[sources]]
+name = "nvidia-driver"
+path = "https://download.nvidia.com/XFree86/Linux-x86_64/580.178.04/NVIDIA-Linux-x86_64-580.178.04.run"
+includes = []
+excludes = []
+digest = "0c3f334f168457088db568ddcac336902a5ce0066cf48a7ab0904f6ad8f49d71"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "openssl"
 path = "https://sdk.vorpal.build/source/openssl-3.5.2.tar.gz"
 includes = []
@@ -983,6 +1071,14 @@ includes = []
 excludes = []
 digest = "c18db5dccbd9ee71d1454dbf275b508c1fa452b133f0e8e9812d6f8135c29362"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "packaging"
+path = "https://files.pythonhosted.org/packages/source/p/packaging/packaging-24.2.tar.gz"
+includes = []
+excludes = []
+digest = "5eff2b0bdf2874894a08373b1cceb508577e5507d540bbf1e80d6935272c9920"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "patch"
@@ -1167,6 +1263,14 @@ includes = []
 excludes = []
 digest = "2118e11e9ee7b73a88e2fb7c9122455c314660de29beb4d4f15af2d21e15ec42"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "pyyaml"
+path = "https://files.pythonhosted.org/packages/source/p/pyyaml/pyyaml-6.0.2.tar.gz"
+includes = []
+excludes = []
+digest = "8f448fac9ff0e84fafc72a6bf494271bb756538f66b5e723045780b247a97722"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "rsync"
@@ -1551,6 +1655,22 @@ includes = []
 excludes = []
 digest = "fe8de6915a3052cf582978ab725b113f6842e4083a6546bbaed7159348c31e7e"
 platform = "aarch64-darwin"
+
+[[sources]]
+name = "wayland"
+path = "https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.24.0/downloads/wayland-1.24.0.tar.xz"
+includes = []
+excludes = []
+digest = "526d8c5ac798eac64c321f98381b0941b67313f0b69eb7e72e92131883f5d329"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "wayland-protocols"
+path = "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.45/downloads/wayland-protocols-1.45.tar.xz"
+includes = []
+excludes = []
+digest = "1182970358583b7d62af553fd41a7fb041147debd5e18d9d7730920735ff3c65"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "xorriso"

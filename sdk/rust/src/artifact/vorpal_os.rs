@@ -5,9 +5,10 @@ use crate::{
     artifact::{
         bubblewrap::Bubblewrap, cpython::Cpython, dbus_broker::DbusBroker, dosfstools::Dosfstools,
         e2fsprogs::E2fsprogs, elfutils::Elfutils, expat::Expat, flex::Flex, get_env_key,
-        kmod::Kmod, libcap::Libcap, libxcrypt::Libxcrypt, linux_firmware::LinuxFirmware,
-        linux_kernel::LinuxKernel, linux_pam::LinuxPam, linux_vorpal_slim::LinuxVorpalSlim,
-        meson::Meson, ninja::Ninja, pkg_config::PkgConfig, rsync::Rsync, step, systemd::Systemd,
+        kmod::Kmod, libcap::Libcap, libglvnd::Libglvnd, libxcrypt::Libxcrypt,
+        linux_firmware::LinuxFirmware, linux_kernel::LinuxKernel, linux_pam::LinuxPam,
+        linux_vorpal_slim::LinuxVorpalSlim, mesa::Mesa, meson::Meson, ninja::Ninja,
+        nvidia_driver::NvidiaDriver, pkg_config::PkgConfig, rsync::Rsync, step, systemd::Systemd,
         util_linux_login::UtilLinuxLogin, Artifact,
     },
     context::ConfigContext,
@@ -22,8 +23,10 @@ use super::script_utils::shell_quote;
 pub enum VorpalOsFlavour {
     /// Minimal build host with systemd and the core Vorpal services.
     Builder,
-    /// General-purpose server with virtualization and container support.
+    /// Server-oriented kernel support without desktop graphics and peripherals.
     Server,
+    /// Server support plus the desktop drivers and graphics stack.
+    Desktop,
 }
 
 /// Builder for a root filesystem assembled from a Vorpal OS flavour.
@@ -165,7 +168,7 @@ impl<'a> VorpalOs<'a> {
             .build(context)
             .await?;
 
-        let own_overlays = vec![
+        let mut own_overlays = vec![
             linux_pam,
             dbus_broker,
             e2fsprogs,
@@ -173,6 +176,35 @@ impl<'a> VorpalOs<'a> {
             bubblewrap,
             util_linux_login,
         ];
+        if self.flavour == VorpalOsFlavour::Desktop {
+            let libglvnd = Libglvnd::new()
+                .with_cpython(&cpython)
+                .with_meson(&meson)
+                .with_ninja(&ninja)
+                .with_pkg_config(&pkg_config)
+                .build(context)
+                .await?;
+            let mesa = Mesa::new()
+                .with_cpython(&cpython)
+                .with_elfutils(&elfutils)
+                .with_expat(&expat)
+                .with_flex(&flex)
+                .with_libglvnd(&libglvnd)
+                .with_meson(&meson)
+                .with_ninja(&ninja)
+                .with_pkg_config(&pkg_config)
+                .build(context)
+                .await?;
+            own_overlays.extend([libglvnd, mesa]);
+            if context.get_system() == X8664Linux {
+                own_overlays.push(
+                    NvidiaDriver::new(&kernel)
+                        .with_kmod(&kmod)
+                        .build(context)
+                        .await?,
+                );
+            }
+        }
         let firmware = LinuxFirmware::new()
             .with_paths(firmware_paths(self.flavour))
             .build(context)
@@ -376,12 +408,49 @@ fn kernel_config(
         Aarch64Linux => config.push("CONFIG_KVM=y"),
         _ => {}
     }
+    if flavour == VorpalOsFlavour::Desktop {
+        config.extend([
+            "CONFIG_SND_HDA_INTEL=m",
+            "CONFIG_SND_HDA_GENERIC=m",
+            "CONFIG_SND_HDA_CODEC_REALTEK=m",
+            "CONFIG_SND_HDA_CODEC_HDMI=m",
+            "CONFIG_SND_USB_AUDIO=m",
+            "CONFIG_DRM_AMDGPU=m",
+            "CONFIG_DRM_AMD_DC=y",
+            "CONFIG_CFG80211=m",
+            "CONFIG_MAC80211=m",
+            "CONFIG_ATH12K=m",
+            "CONFIG_WLAN_VENDOR_ATH=y",
+            "CONFIG_BT=m",
+            "CONFIG_BT_HCIBTUSB=m",
+            "CONFIG_BT_RFCOMM=m",
+            "CONFIG_BT_BNEP=m",
+            "CONFIG_BT_HIDP=m",
+            "CONFIG_UHID=m",
+            "CONFIG_INPUT_UINPUT=m",
+            "CONFIG_HIDRAW=y",
+            "CONFIG_USB_HID=y",
+            "CONFIG_HID_LOGITECH=m",
+            "CONFIG_HID_LOGITECH_DJ=m",
+            "CONFIG_HID_LOGITECH_HIDPP=m",
+            "CONFIG_LEDS_CLASS=y",
+            "CONFIG_LEDS_CLASS_MULTICOLOR=m",
+            "CONFIG_SENSORS_NCT6775=m",
+            "CONFIG_I2C_CHARDEV=m",
+        ]);
+        if system == X8664Linux {
+            config.extend(["CONFIG_SENSORS_K10TEMP=m", "CONFIG_I2C_PIIX4=m"]);
+        }
+    }
     config
 }
 
 fn firmware_paths(flavour: VorpalOsFlavour) -> Vec<&'static str> {
     match flavour {
         VorpalOsFlavour::Builder | VorpalOsFlavour::Server => vec!["rtl_nic"],
+        VorpalOsFlavour::Desktop => {
+            vec!["rtl_nic", "amdgpu", "ath12k/WCN7850", "qca", "amd-ucode"]
+        }
     }
 }
 
@@ -426,6 +495,7 @@ mod tests {
     use crate::api::artifact::ArtifactSystem::{Aarch64Linux, X8664Linux};
     use crate::artifact::script_utils::has_unexpanded_template_token;
     use std::{
+        collections::BTreeSet,
         error::Error,
         io::Write,
         process::{Command, Stdio},
@@ -441,24 +511,134 @@ mod tests {
     }
 
     #[test]
-    fn firmware_paths_match_builder_and_server() {
-        assert_eq!(firmware_paths(VorpalOsFlavour::Builder), ["rtl_nic"]);
-        assert_eq!(firmware_paths(VorpalOsFlavour::Server), ["rtl_nic"]);
+    fn server_options_are_a_subset_of_desktop_for_both_systems() {
+        for system in [X8664Linux, Aarch64Linux] {
+            let server = kernel_config(VorpalOsFlavour::Server, system)
+                .into_iter()
+                .collect::<BTreeSet<_>>();
+            let desktop = kernel_config(VorpalOsFlavour::Desktop, system)
+                .into_iter()
+                .collect::<BTreeSet<_>>();
+            assert!(server.is_subset(&desktop));
+            assert!(desktop.difference(&server).next().is_some());
+        }
     }
 
     #[test]
-    fn server_kernel_options_respect_architecture() {
-        let x86 = kernel_config(VorpalOsFlavour::Server, X8664Linux);
-        assert!(x86.contains(&"CONFIG_KVM=m"));
-        assert!(x86.contains(&"CONFIG_KVM_AMD=m"));
-
-        let arm = kernel_config(VorpalOsFlavour::Server, Aarch64Linux);
+    fn architecture_specific_kernel_options_are_resolved() {
+        let arm = kernel_config(VorpalOsFlavour::Desktop, Aarch64Linux);
         assert!(arm.contains(&"CONFIG_KVM=y"));
         assert!(!arm.contains(&"CONFIG_KVM_AMD=m"));
+        assert!(!arm.contains(&"CONFIG_SENSORS_K10TEMP=m"));
+        assert!(!arm.contains(&"CONFIG_I2C_PIIX4=m"));
+
+        let x86 = kernel_config(VorpalOsFlavour::Desktop, X8664Linux);
+        assert!(x86.contains(&"CONFIG_KVM=m"));
+        assert!(x86.contains(&"CONFIG_KVM_AMD=m"));
+        assert!(x86.contains(&"CONFIG_SENSORS_K10TEMP=m"));
+        assert!(x86.contains(&"CONFIG_I2C_PIIX4=m"));
     }
 
     #[test]
-    fn builder_script_parses_with_bash() -> Result<(), Box<dyn Error>> {
+    fn desktop_x86_kernel_options_match_the_current_iso_set() {
+        let actual = kernel_config(VorpalOsFlavour::Desktop, X8664Linux)
+            .into_iter()
+            .collect::<BTreeSet<_>>();
+        let expected = [
+            "CONFIG_SND_HDA_INTEL=m",
+            "CONFIG_SND_HDA_GENERIC=m",
+            "CONFIG_SND_HDA_CODEC_REALTEK=m",
+            "CONFIG_SND_HDA_CODEC_HDMI=m",
+            "CONFIG_SND_USB_AUDIO=m",
+            "CONFIG_DRM_AMDGPU=m",
+            "CONFIG_DRM_AMD_DC=y",
+            "CONFIG_CFG80211=m",
+            "CONFIG_MAC80211=m",
+            "CONFIG_ATH12K=m",
+            "CONFIG_WLAN_VENDOR_ATH=y",
+            "CONFIG_BT=m",
+            "CONFIG_BT_HCIBTUSB=m",
+            "CONFIG_BT_RFCOMM=m",
+            "CONFIG_BT_BNEP=m",
+            "CONFIG_BT_HIDP=m",
+            "CONFIG_UHID=m",
+            "CONFIG_KVM=m",
+            "CONFIG_KVM_AMD=m",
+            "CONFIG_VFIO=m",
+            "CONFIG_VFIO_PCI=m",
+            "CONFIG_VHOST_NET=m",
+            "CONFIG_TUN=m",
+            "CONFIG_VIRTUALIZATION=y",
+            "CONFIG_MEMCG=y",
+            "CONFIG_CGROUP_BPF=y",
+            "CONFIG_BPF_SYSCALL=y",
+            "CONFIG_CGROUP_DEVICE=y",
+            "CONFIG_CGROUP_FREEZER=y",
+            "CONFIG_CGROUP_SCHED=y",
+            "CONFIG_BLK_CGROUP=y",
+            "CONFIG_CPUSETS=y",
+            "CONFIG_POSIX_MQUEUE=y",
+            "CONFIG_VETH=m",
+            "CONFIG_BRIDGE=m",
+            "CONFIG_BRIDGE_NETFILTER=m",
+            "CONFIG_MACVLAN=m",
+            "CONFIG_IPVLAN=m",
+            "CONFIG_VXLAN=m",
+            "CONFIG_DUMMY=m",
+            "CONFIG_WIREGUARD=m",
+            "CONFIG_NF_TABLES=m",
+            "CONFIG_NFT_NAT=m",
+            "CONFIG_NFT_MASQ=m",
+            "CONFIG_NFT_CT=m",
+            "CONFIG_NF_NAT=m",
+            "CONFIG_IP_NF_NAT=m",
+            "CONFIG_IP_NF_TARGET_MASQUERADE=m",
+            "CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=m",
+            "CONFIG_NETFILTER_XT_MATCH_CONNTRACK=m",
+            "CONFIG_NETFILTER_XT_MARK=m",
+            "CONFIG_NETFILTER_ADVANCED=y",
+            "CONFIG_NF_TABLES_INET=y",
+            "CONFIG_FUSE_FS=m",
+            "CONFIG_INPUT_UINPUT=m",
+            "CONFIG_HIDRAW=y",
+            "CONFIG_USB_HID=y",
+            "CONFIG_HID_LOGITECH=m",
+            "CONFIG_HID_LOGITECH_DJ=m",
+            "CONFIG_HID_LOGITECH_HIDPP=m",
+            "CONFIG_LEDS_CLASS=y",
+            "CONFIG_LEDS_CLASS_MULTICOLOR=m",
+            "CONFIG_ZRAM=m",
+            "CONFIG_NTFS3_FS=m",
+            "CONFIG_EXFAT_FS=m",
+            "CONFIG_BTRFS_FS=m",
+            "CONFIG_XFS_FS=m",
+            "CONFIG_NLS_UTF8=m",
+            "CONFIG_NLS_ISO8859_1=m",
+            "CONFIG_TCG_TPM=y",
+            "CONFIG_TCG_CRB=m",
+            "CONFIG_TCG_TIS=m",
+            "CONFIG_SENSORS_K10TEMP=m",
+            "CONFIG_SENSORS_NCT6775=m",
+            "CONFIG_I2C_PIIX4=m",
+            "CONFIG_I2C_CHARDEV=m",
+        ]
+        .into_iter()
+        .collect::<BTreeSet<_>>();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn firmware_paths_match_each_flavour() {
+        assert_eq!(firmware_paths(VorpalOsFlavour::Builder), ["rtl_nic"]);
+        assert_eq!(firmware_paths(VorpalOsFlavour::Server), ["rtl_nic"]);
+        assert_eq!(
+            firmware_paths(VorpalOsFlavour::Desktop),
+            ["rtl_nic", "amdgpu", "ath12k/WCN7850", "qca", "amd-ucode"]
+        );
+    }
+
+    #[test]
+    fn desktop_script_parses_with_bash() -> Result<(), Box<dyn Error>> {
         for serial in ["ttyS0", "ttyAMA0"] {
             let paths = VorpalOsBuildPaths {
                 linux_vorpal_slim: "/linux-vorpal-slim",
@@ -467,7 +647,8 @@ mod tests {
                 rsync: "/rsync",
                 systemd: "/systemd",
                 firmware: "/firmware",
-                overlays: "/linux-pam /dbus /e2fsprogs /dosfstools /bubblewrap /login",
+                overlays:
+                    "/linux-pam /dbus /e2fsprogs /dosfstools /bubblewrap /login /libglvnd /mesa /nvidia",
                 artifacts: "/vorpal /git",
                 store_artifacts: "/protoc /rust-toolchain",
                 store_prefix: "var/lib/vorpal/store/artifact/output/default",

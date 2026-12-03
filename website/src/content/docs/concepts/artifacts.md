@@ -177,23 +177,42 @@ Not all built-in artifacts are available in every SDK. The tables below indicate
 |----------|-------------|:----:|:--:|:------:|:----------:|
 | `OciImage` | OCI container image builder | ✅ | ✅ | ✅ | ✅ |
 
-### Vorpal OS
-
-`VorpalOs` assembles Builder and Server root filesystems with systemd,
-networking, PAM/logind, and the Vorpal build services. Server adds
-virtualization, container, storage, and network support.
-
 ### ISO images
 
-`IsoImage` packages a Builder or Server root filesystem as bootable BIOS and
-UEFI media, including the `vorpal-install` installer.
+`VorpalOs` builds a systemd-based root filesystem with one of three flavours:
+Builder provides the core build system, Server adds server and container
+support, and Desktop adds hardware drivers and graphics. `IsoImage` packages a
+Vorpal OS artifact as bootable media and includes the UEFI `vorpal-install`
+installer.
 
 | Artifact | Description | Rust | Go | Python | TypeScript |
 |----------|-------------|:----:|:--:|:------:|:----------:|
+| `Bc` | Arbitrary precision calculator used to build the kernel | ✅ | — | — | — |
 | `Busybox` | Static multi-call binary for the initramfs | ✅ | — | — | — |
+| `Bubblewrap` | Sandbox utility used by the disk installer environment | ✅ | — | — | — |
 | `Bzip2` | Compressor needed to build BusyBox | ✅ | — | — | — |
+| `DbusBroker` | D-Bus message broker and bus runtime configuration | ✅ | — | — | — |
+| `Dosfstools` | FAT filesystem formatting and checking tools | ✅ | — | — | — |
+| `Elfutils` | `libelf` library used by kernel host tools | ✅ | — | — | — |
+| `E2fsprogs` | ext2/3/4 filesystem formatting and checking tools | ✅ | — | — | — |
+| `Expat` | XML parser used by D-Bus broker | ✅ | — | — | — |
+| `Flex` | Lexical analyzer generator used by the bootloader and kernel | ✅ | — | — | — |
+| `Gperf` | Perfect hash function generator used by systemd | ✅ | — | — | — |
 | `Grub` | BIOS and UEFI bootloader | ✅ | — | — | — |
 | `IsoImage` | Hybrid BIOS/UEFI ISO packager for a Vorpal OS artifact | ✅ | — | — | — |
+| `Jinja2` | Pure-Python template engine used by systemd | ✅ | — | — | — |
+| `Kmod` | Linux kernel module utilities used by systemd and the kernel | ✅ | — | — | — |
+| `Libcap` | Linux capabilities library used by systemd | ✅ | — | — | — |
+| `Libxcrypt` | Password hashing library used by systemd | ✅ | — | — | — |
+| `LinuxFirmware` | Selectable Linux firmware overlay | ✅ | — | — | — |
+| `LinuxKernel` | Linux kernel with ISO, overlay, and device support | ✅ | — | — | — |
+| `LinuxPam` | Linux-PAM modules and FHS overlay | ✅ | — | — | — |
+| `Meson` | Meson build system used by systemd and kmod | ✅ | — | — | — |
 | `Mtools` | DOS filesystem utilities used to create bootable media | ✅ | — | — | — |
+| `Ninja` | Ninja build system used by systemd and kmod | ✅ | — | — | — |
+| `PkgConfig` | `pkg-config` used by source-built libraries | ✅ | — | — | — |
 | `SquashfsTools` | SquashFS image creation and extraction utilities | ✅ | — | — | — |
+| `Systemd` | FHS overlay with systemd, networkd, resolved, logind, and PAM integration | ✅ | — | — | — |
+| `UtilLinuxLogin` | Login, su, sulogin, and runuser tools for PAM sessions | ✅ | — | — | — |
+| `VorpalOs` | Builder, Server, or Desktop Vorpal root filesystem | ✅ | — | — | — |
 | `Xorriso` | ISO 9660 image creation utility | ✅ | — | — | — |

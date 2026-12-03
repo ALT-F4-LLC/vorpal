@@ -29,6 +29,11 @@ async fn main() -> Result<()> {
                 .build(&mut context)
                 .await?
         }
+        "vorpal-os-desktop" => {
+            VorpalOsImage::new(VorpalOsFlavour::Desktop, false)
+                .build(&mut context)
+                .await?
+        }
         "vorpal-iso-builder" => {
             VorpalOsImage::new(VorpalOsFlavour::Builder, true)
                 .build(&mut context)
@@ -36,6 +41,11 @@ async fn main() -> Result<()> {
         }
         "vorpal-iso-server" => {
             VorpalOsImage::new(VorpalOsFlavour::Server, true)
+                .build(&mut context)
+                .await?
+        }
+        "vorpal-iso-desktop" => {
+            VorpalOsImage::new(VorpalOsFlavour::Desktop, true)
                 .build(&mut context)
                 .await?
         }
