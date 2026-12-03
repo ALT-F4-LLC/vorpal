@@ -3,12 +3,12 @@
 
 use crate::artifact::{
     vorpal::Vorpal, vorpal_container_image::VorpalContainerImage, vorpal_job::VorpalJob,
-    vorpal_process::VorpalProcess, vorpal_release::VorpalRelease,
+    vorpal_os::VorpalOsImage, vorpal_process::VorpalProcess, vorpal_release::VorpalRelease,
     vorpal_secret_job::VorpalSecretJob, vorpal_shell::VorpalShell, vorpal_user::VorpalUser,
     vorpal_website::VorpalWebsite,
 };
 use anyhow::Result;
-use vorpal_sdk::context::get_context;
+use vorpal_sdk::{artifact::vorpal_os::VorpalOsFlavour, context::get_context};
 
 mod artifact;
 
@@ -19,6 +19,16 @@ async fn main() -> Result<()> {
     match context.get_artifact_name() {
         "vorpal" => Vorpal::new().build(&mut context).await?,
         "vorpal-container-image" => VorpalContainerImage::new().build(&mut context).await?,
+        "vorpal-os-builder" => {
+            VorpalOsImage::new(VorpalOsFlavour::Builder, false)
+                .build(&mut context)
+                .await?
+        }
+        "vorpal-iso-builder" => {
+            VorpalOsImage::new(VorpalOsFlavour::Builder, true)
+                .build(&mut context)
+                .await?
+        }
         "vorpal-job" => VorpalJob::new().build(&mut context).await?,
         "vorpal-process" => VorpalProcess::new().build(&mut context).await?,
         "vorpal-release" => VorpalRelease::new().build(&mut context).await?,
