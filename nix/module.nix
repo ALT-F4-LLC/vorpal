@@ -92,6 +92,7 @@ in
       enable = true;
       libraries = [
         pkgs.stdenv.cc.cc.lib
+        pkgs.zlib
       ]
       ++ lib.optionals cfg.nixLd.gui.enable (
         with pkgs;
