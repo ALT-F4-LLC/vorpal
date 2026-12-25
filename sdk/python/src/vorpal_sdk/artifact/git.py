@@ -34,7 +34,7 @@ pushd ./source/{name}/git-{source_version}
 ./configure --prefix=$VORPAL_OUTPUT
 
 make NO_RUST=1
-make NO_RUST=1 install"""
+make NO_RUST=1 INSTALL_SYMLINKS=1 install"""
 
         steps = [shell(context, [], [], step_script, [])]
 
