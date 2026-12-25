@@ -21,6 +21,9 @@ All notable changes to this project will be documented in this file.
   Rust or TypeScript SDKs still cannot bind on such hosts; rebuild them with
   this release.
 
+- **Git artifact**: All four SDKs install Git commands as symlinks instead of
+  hardlinks, so the artifact archive stores each executable only once.
+
 ## [0.6.0] - 2026-11-14
 
 ### Added

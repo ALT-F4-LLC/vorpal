@@ -26,7 +26,7 @@ pushd ./source/${name}/git-${sourceVersion}
 ./configure --prefix=$VORPAL_OUTPUT
 
 make NO_RUST=1
-make NO_RUST=1 install`;
+make NO_RUST=1 INSTALL_SYMLINKS=1 install`;
 
     const steps = [await shell(context, [], [], stepScript, [])];
 
