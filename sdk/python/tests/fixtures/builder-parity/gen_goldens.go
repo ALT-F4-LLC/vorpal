@@ -175,7 +175,7 @@ func main() {
 		symlinksDeactivate := []string{}
 		for _, source := range art.SortedKeys(symlinks) {
 			target := symlinks[source]
-			symlinksActivate = append(symlinksActivate, fmt.Sprintf("ln -s %s %s", source, target))
+			symlinksActivate = append(symlinksActivate, fmt.Sprintf("mkdir -p \"$(dirname %s)\"\nln -s %s %s", target, source, target))
 			symlinksCheck = append(symlinksCheck, fmt.Sprintf("if [ -f %s ]; then echo \"ERROR: Symlink target exists -> %s\" && exit 1; fi", target, target))
 			symlinksDeactivate = append(symlinksDeactivate, fmt.Sprintf("rm -f %s", target))
 		}

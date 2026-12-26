@@ -3,6 +3,7 @@ import {
   Artifact,
   ArtifactStep,
   ArtifactSystem,
+  UserEnvironment,
   normalizeSystems,
 } from "../index.js";
 import type { ArtifactSystemInput } from "../index.js";
@@ -77,5 +78,24 @@ describe("Artifact system inputs", () => {
     }
 
     expect(error?.message).toBe("unsupported system: riscv64-linux");
+  });
+});
+
+describe("UserEnvironment symlink activation", () => {
+  test("creates the target parent before linking", async () => {
+    const artifacts: ArtifactMsg[] = [];
+    await new UserEnvironment("user", ["x86_64-linux"])
+      .withSymlinks([["/src/a", "/dst/a"]])
+      .build(captureArtifactContext(artifacts));
+
+    const script = artifacts.at(-1)?.steps[0]?.script;
+    if (typeof script !== "string") {
+      throw new Error("UserEnvironment did not produce a step script");
+    }
+
+    const mkdirLine = 'mkdir -p "$(dirname /dst/a)"';
+    const linkLine = "ln -s /src/a /dst/a";
+    expect(script).toContain(mkdirLine);
+    expect(script.indexOf(mkdirLine)).toBeLessThan(script.indexOf(linkLine));
   });
 });
