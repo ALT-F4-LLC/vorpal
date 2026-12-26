@@ -176,3 +176,8 @@ Not all built-in artifacts are available in every SDK. The tables below indicate
 | Artifact | Description | Rust | Go | Python | TypeScript |
 |----------|-------------|:----:|:--:|:------:|:----------:|
 | `OciImage` | OCI container image builder | ✅ | ✅ | ✅ | ✅ |
+
+### Vorpal OS
+
+`VorpalOs` assembles a Builder root filesystem with systemd, networking,
+PAM/logind, and the Vorpal build services.
