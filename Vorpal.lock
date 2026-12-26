@@ -17,6 +17,14 @@ digest = "8e8da18fe5560d744bd6ca32d4128badb699394567b6b7ae18b8a734268655a4"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "bc"
+path = "https://github.com/gavinhoward/bc/releases/download/7.0.3/bc-7.0.3.tar.xz"
+includes = []
+excludes = []
+digest = "90c1b1bc8f168adb4d7a8fb3045518691e398ccec6860349deefc9effaaf1cc6"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "binutils"
 path = "https://sdk.vorpal.build/source/binutils-2.45.tar.gz"
 includes = []
@@ -47,6 +55,14 @@ includes = []
 excludes = []
 digest = "cb18c2c8562fc01bf3ae17ffe9cf8274e3dd49d39f89397c1a8bac7ee14ce85f"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "bubblewrap"
+path = "https://github.com/containers/bubblewrap/releases/download/v0.11.0/bubblewrap-0.11.0.tar.xz"
+includes = []
+excludes = []
+digest = "0e014e7c10fceb7c4f656af808bcab41cbad55267318dfd38c2dce63132c7c97"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "bun"
@@ -78,6 +94,22 @@ path = "https://sdk.vorpal.build/source/bun-1.4.4-linux-x64-baseline.zip"
 includes = []
 excludes = []
 digest = "9ee58bb01b51d1e0ba56a5e734d18c40a7d1fb9a484db6509a73c0cf192ab997"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "busybox"
+path = "https://busybox.net/downloads/busybox-1.37.0.tar.bz2"
+includes = []
+excludes = []
+digest = "55b9dd6f0b65381e082510c9afe581f9de4575e04c1b18cca6d1fb859b5284c7"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "bzip2"
+path = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+includes = []
+excludes = []
+digest = "7174865c19d2c05fe3e04c712fee4e2b7d7acaf13e6cfdf01f469016b5e8f007"
 platform = "x86_64-linux"
 
 [[sources]]
@@ -257,6 +289,14 @@ digest = "2f4bfe5eb47cf2325d70469a0488a20d0b451d622c5b4bbf02935c5661d9de36"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "dbus-broker"
+path = "https://github.com/bus1/dbus-broker/releases/download/v37/dbus-broker-37.tar.xz"
+includes = []
+excludes = []
+digest = "6e559c2f3a1908aac74b8ac18ff71c2ac9c4af848f0c65eb1cd2f3194e348c07"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "diffutils"
 path = "https://sdk.vorpal.build/source/diffutils-3.12.tar.xz"
 includes = []
@@ -271,6 +311,38 @@ includes = []
 excludes = []
 digest = "7e416707fa95ffddaae20d11541834bad8d6df24b6bcc8044c2f16a7fb27755e"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "dosfstools"
+path = "https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz"
+includes = []
+excludes = []
+digest = "ce84675853db5551692adee3b880e0ee223da3e41bde06bcdd92e5824207a2ad"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "e2fsprogs"
+path = "https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.3/e2fsprogs-1.47.3.tar.xz"
+includes = []
+excludes = []
+digest = "6aafa4f5deb578cb12c7b734925e4e3229545bf44a6a4256fda90024d941985a"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "elfutils"
+path = "https://sourceware.org/elfutils/ftp/0.193/elfutils-0.193.tar.bz2"
+includes = []
+excludes = []
+digest = "e0e73503aa3c596dfbd686ef5fce8fc33f7d056d3b0e0276727f67dba1053b3b"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "expat"
+path = "https://github.com/libexpat/libexpat/releases/download/R_2_7_3/expat-2.7.3.tar.xz"
+includes = []
+excludes = []
+digest = "a18fd12256f1d4b06a3f2fc4c1c3d5e5c925792306d2df6c12237357c1df07f5"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "file"
@@ -303,6 +375,14 @@ includes = []
 excludes = []
 digest = "242f804d87a5036bb0fab99966227dc61e853e5a67e1b10c3cc45681c792657e"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "flex"
+path = "https://github.com/westes/flex/releases/download/v2.6.4/flex-2.6.4.tar.gz"
+includes = []
+excludes = []
+digest = "8008325ebd8edd480c19c9002bdb38de03a308fa94eeb2d65f4e5e0050b486e8"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "gawk"
@@ -561,6 +641,14 @@ digest = "d70336617c0a161e9cd4b4283ea9c08fb78f80bf43910870335a1063770c938c"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "gperf"
+path = "https://mirrors.kernel.org/gnu/gperf/gperf-3.3.tar.gz"
+includes = []
+excludes = []
+digest = "ba990714c4865575c397b3ca6dc2d30a63eeae7f3eff1c6780a1f343e8a27ade"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "grep"
 path = "https://sdk.vorpal.build/source/grep-3.12.tar.gz"
 includes = []
@@ -609,6 +697,14 @@ digest = "480204bca87bea23c54741e9e0f6becbce0f1dd27bf047f0e8c84fef0e80f77c"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "grub"
+path = "https://mirrors.kernel.org/gnu/grub/grub-2.12.tar.xz"
+includes = []
+excludes = []
+digest = "e442178c4d2da8750c1252b3ff8ec72050c5d8b65f461887e0fe5fcbdf48d432"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "gzip"
 path = "https://sdk.vorpal.build/source/gzip-1.14.tar.gz"
 includes = []
@@ -623,6 +719,30 @@ includes = []
 excludes = []
 digest = "82c708cb0f1ae98c1bcd38edb744ece2cc13cbbd65379a11ff030f86a140ce3d"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "jinja2"
+path = "https://files.pythonhosted.org/packages/source/j/jinja2/jinja2-3.1.6.tar.gz"
+includes = []
+excludes = []
+digest = "fd7b5e724fadc91f5f4a25cbd8268fa8ed7bbefc8d45af4765b7c7929d597faf"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "kmod"
+path = "https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.2.tar.xz"
+includes = []
+excludes = []
+digest = "cf637594cefe5ee4d17f4add4b9258eb1e021fc4ce509f6197964416f8296d50"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "libcap"
+path = "https://mirrors.edge.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.76.tar.xz"
+includes = []
+excludes = []
+digest = "035dd35db8d4633f5c87437297248feb7f6bf3bb69c9dc1e5d966e5d87a2b23f"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "libidn2"
@@ -673,6 +793,14 @@ digest = "e9d4afe75ff42ffce5e55c7267a45d2b6a2c3909d8d8e1ba09cdb99f28896b4d"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "libxcrypt"
+path = "https://github.com/besser82/libxcrypt/releases/download/v4.4.38/libxcrypt-4.4.38.tar.xz"
+includes = []
+excludes = []
+digest = "e3aef0dc50333ef7dfc3bf2a850c0d20a8e20beda33aaa2b8d3586f35daada87"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "linux"
 path = "https://sdk.vorpal.build/source/linux-6.16.1.tar.xz"
 includes = []
@@ -687,6 +815,22 @@ includes = []
 excludes = []
 digest = "40d7204e3d3f1112f0fb32d32cd18421db103a8564c7b277c2b83d54df5b2ff2"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "linux-firmware"
+path = "https://mirrors.edge.kernel.org/pub/linux/kernel/firmware/linux-firmware-20251111.tar.xz"
+includes = []
+excludes = []
+digest = "6c342b1d059a8ea4461e18408d7fbeb16bd7d18f3cacbd1188d8e716ddc19e03"
+platform = "x86_64-linux"
+
+[[sources]]
+name = "linux-pam"
+path = "https://github.com/linux-pam/linux-pam/releases/download/v1.7.1/Linux-PAM-1.7.1.tar.xz"
+includes = []
+excludes = []
+digest = "81eebb39b154cbc2425c8d4854d2856cbd0e91bdc342f3655b86e53af67f08d7"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "m4"
@@ -721,6 +865,14 @@ digest = "8dfe7b0e51b3e190cd75e046880855ac1be76cf36961e5cfcc82bfa91b2c3ba8"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "meson"
+path = "https://github.com/mesonbuild/meson/releases/download/1.9.1/meson-1.9.1.tar.gz"
+includes = []
+excludes = []
+digest = "b720a144ad506a6504f29ab6d79624a61c52424619b9fad9a50ab83d785c53d5"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "mpc"
 path = "https://sdk.vorpal.build/source/mpc-1.3.1.tar.gz"
 includes = []
@@ -753,6 +905,14 @@ digest = "837f1bf914eb615761136e6bcd2d49502865b18c0f0d18b4decb513355c4449b"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "mtools"
+path = "https://mirrors.kernel.org/gnu/mtools/mtools-4.0.49.tar.gz"
+includes = []
+excludes = []
+digest = "b739723c7deecaeb1a8ee1eddefdb99a6a6c00a880cb5a8cc4a7fe20c26def62"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "ncurses"
 path = "https://sdk.vorpal.build/source/ncurses-6.5-20250809.tar.gz"
 includes = []
@@ -767,6 +927,14 @@ includes = []
 excludes = []
 digest = "e67077219f4e56cc6cc56958104a9271871ef65ef7985081aced1fd5024f9f47"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "ninja"
+path = "https://github.com/ninja-build/ninja/archive/refs/tags/v1.13.1.tar.gz"
+includes = []
+excludes = []
+digest = "5b2f1ba6a762a481ec0ba4296fb1961f8bb1444b098fe4fbcbe17d57d51bc64a"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "nodejs"
@@ -847,6 +1015,14 @@ includes = []
 excludes = []
 digest = "43a6f8cf15fcedeb66e95c4957ec8bc43db40515de89483e507c01c255fce853"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "pkg-config"
+path = "https://pkgconfig.freedesktop.org/releases/pkg-config-0.29.2.tar.gz"
+includes = []
+excludes = []
+digest = "db043f5df7971d9bf97a81c75a46c4656e1a6235c05edad48d11a9314df5363f"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "pnpm"
@@ -1201,6 +1377,14 @@ digest = "434ff552af89340088e0d8cb206c251761297909bbee401176bc8f655e8e7cf2"
 platform = "aarch64-linux"
 
 [[sources]]
+name = "squashfs-tools"
+path = "https://github.com/plougher/squashfs-tools/archive/refs/tags/4.7.tar.gz"
+includes = []
+excludes = []
+digest = "85659d12758d418c7e9c10d5aeedd4658e6acc93b7eec72802491e4a91a53c77"
+platform = "x86_64-linux"
+
+[[sources]]
 name = "staticcheck"
 path = "https://sdk.vorpal.build/source/staticcheck-2026.2.2.tar.gz"
 includes = []
@@ -1231,6 +1415,14 @@ includes = []
 excludes = []
 digest = "1cfbe131693bb3854d1c182b85532145deec5e589a4d1a03f7d0188f8c93b2ec"
 platform = "aarch64-linux"
+
+[[sources]]
+name = "systemd"
+path = "https://github.com/systemd/systemd/archive/refs/tags/v258.2.tar.gz"
+includes = []
+excludes = []
+digest = "02ec01b7ab9d7064080aa1d367073ff1c12788b7ada93e27bf06c7c201b43217"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "tar"
@@ -1359,6 +1551,14 @@ includes = []
 excludes = []
 digest = "fe8de6915a3052cf582978ab725b113f6842e4083a6546bbaed7159348c31e7e"
 platform = "aarch64-darwin"
+
+[[sources]]
+name = "xorriso"
+path = "https://mirrors.kernel.org/gnu/xorriso/xorriso-1.5.6.pl02.tar.gz"
+includes = []
+excludes = []
+digest = "d30692a215c0e786a418819a1bc7b3c87ed9e11167f826cedc7ac6c52243b44a"
+platform = "x86_64-linux"
 
 [[sources]]
 name = "xz"
