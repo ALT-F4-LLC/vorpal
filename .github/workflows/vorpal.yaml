@@ -22,9 +22,9 @@ jobs:
       matrix:
         runner:
           - macos-latest
-          - macos-latest-large
+          - macos-26-intel
           - ubuntu-latest
-          - ubuntu-latest-arm64
+          - ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
 
@@ -82,9 +82,9 @@ jobs:
       matrix:
         runner:
           - macos-latest
-          - macos-latest-large
+          - macos-26-intel
           - ubuntu-latest
-          - ubuntu-latest-arm64
+          - ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
 
@@ -144,9 +144,9 @@ jobs:
       matrix:
         runner:
           - macos-latest
-          - macos-latest-large
+          - macos-26-intel
           - ubuntu-latest
-          - ubuntu-latest-arm64
+          - ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
 
@@ -481,9 +481,9 @@ jobs:
       matrix:
         runner:
           - macos-latest
-          - macos-latest-large
+          - macos-26-intel
           - ubuntu-latest
-          - ubuntu-latest-arm64
+          - ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
 
@@ -754,7 +754,7 @@ jobs:
       matrix:
         runner:
           - ubuntu-latest
-          - ubuntu-latest-arm64
+          - ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
 
