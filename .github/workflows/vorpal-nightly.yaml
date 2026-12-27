@@ -12,11 +12,40 @@ concurrency:
 jobs:
   release:
     permissions:
-      contents: write
+      actions: read
+      contents: read
       id-token: write
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
     steps:
+      - id: nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GH_REPO/commits/main" --jq '.sha')
+          echo "sha=$main_sha" >> "$GITHUB_OUTPUT"
+
+          if [[ "$GITHUB_EVENT_NAME" != schedule || "$(date -u +%u)" == 1 ]]; then
+            exit 0
+          fi
+
+          tag_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/nightly" \
+            --jq '.[] | select(.ref == "refs/tags/nightly") | .object.sha')
+          if [[ "$tag_sha" != "$main_sha" ]]; then
+            exit 0
+          fi
+
+          latest_success=$(gh api --method GET "repos/$GH_REPO/actions/workflows/vorpal.yaml/runs" \
+            -f branch=nightly -f event=push -f head_sha="$main_sha" -F per_page=1 \
+            --jq '.workflow_runs[0] | .status == "completed" and .conclusion == "success"')
+          if [[ "$latest_success" == true ]]; then
+            echo "Skipping nightly: the latest build for unchanged main succeeded."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - id: generate-token
+        if: steps.nightly.outputs.skip != 'true'
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.ALTF4LLC_GITHUB_APP_ID }}
@@ -24,26 +53,22 @@ jobs:
           private-key: ${{ secrets.ALTF4LLC_GITHUB_APP_PRIVATE_KEY }}
           repositories: vorpal
 
-      - env:
+      - if: steps.nightly.outputs.skip != 'true'
+        env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
         run: |
           gh release view nightly >/dev/null 2>&1 && gh release delete --cleanup-tag --yes nightly || true
 
-      - id: main-sha
+      - if: steps.nightly.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
         run: |
-          SHA=$(gh api repos/${{ github.repository }}/commits/main --jq '.sha')
-          echo "sha=$SHA" >> $GITHUB_OUTPUT
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/nightly" 2>/dev/null || true
 
-      - env:
+      - if: steps.nightly.outputs.skip != 'true'
+        env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
         run: |
-          gh api -X DELETE repos/${{ github.repository }}/git/refs/tags/nightly 2>/dev/null || true
-
-      - env:
-          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
-        run: |
-          gh api repos/${{ github.repository }}/git/refs \
+          gh api "repos/$GH_REPO/git/refs" \
             -f ref=refs/tags/nightly \
-            -f sha=${{ steps.main-sha.outputs.sha }}
+            -f sha=${{ steps.nightly.outputs.sha }}
