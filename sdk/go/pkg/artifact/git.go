@@ -23,7 +23,7 @@ pushd ./source/%s/git-%s
 ./configure --prefix=$VORPAL_OUTPUT
 
 make NO_RUST=1
-make NO_RUST=1 install`, name, sourceVersion)
+make NO_RUST=1 INSTALL_SYMLINKS=1 install`, name, sourceVersion)
 
 	step, err := Shell(context, []*string{}, []string{}, stepScript, nil)
 	if err != nil {

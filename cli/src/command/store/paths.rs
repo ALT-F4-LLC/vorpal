@@ -1,6 +1,9 @@
 use anyhow::{bail, Error, Result};
-use filetime::{set_file_times, set_symlink_file_times, FileTime};
-use std::path::{Path, PathBuf};
+use std::{
+    fs::{set_times, set_times_nofollow, FileTimes},
+    path::{Path, PathBuf},
+    time::UNIX_EPOCH,
+};
 use tokio::fs::{copy, create_dir_all, metadata, symlink};
 use uuid::Uuid;
 use vorpal_sdk::api::artifact::ArtifactSystem;
@@ -228,10 +231,12 @@ pub fn get_file_paths(
 }
 
 pub async fn set_timestamps(path: &PathBuf) -> Result<(), Error> {
-    let epoc = FileTime::from_unix_time(0, 0);
+    let epoch = FileTimes::new()
+        .set_accessed(UNIX_EPOCH)
+        .set_modified(UNIX_EPOCH);
 
     if path.is_symlink() {
-        set_symlink_file_times(path, epoc, epoc).map_err(|e| {
+        set_times_nofollow(path, epoch).map_err(|e| {
             anyhow::anyhow!(
                 "failed to set symlink file times for {}: {e}",
                 path.display()
@@ -240,7 +245,7 @@ pub async fn set_timestamps(path: &PathBuf) -> Result<(), Error> {
     } else {
         // Ensure the file/directory is writable before modifying timestamps.
         // Extracted tar entries (e.g. Rust toolchain) may have read-only
-        // permissions which cause set_file_times to fail with PermissionDenied.
+        // permissions which cause set_times to fail with PermissionDenied.
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -259,7 +264,7 @@ pub async fn set_timestamps(path: &PathBuf) -> Result<(), Error> {
             }
         }
 
-        set_file_times(path, epoc, epoc)
+        set_times(path, epoch)
             .map_err(|e| anyhow::anyhow!("failed to set file times for {}: {e}", path.display()))?;
     }
 
