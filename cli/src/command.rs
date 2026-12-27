@@ -13,7 +13,7 @@ use oauth2::{
     StandardDeviceAuthorizationResponse, TokenResponse, TokenUrl,
 };
 use path_clean::PathClean;
-use rustls::crypto::ring;
+use rustls::crypto::aws_lc_rs;
 use std::{
     collections::BTreeMap,
     env::current_dir,
@@ -1411,9 +1411,9 @@ async fn dispatch_system(system: CommandSystem) -> Result<()> {
     reason = "top-level dispatch over every Command variant; splitting the match only relabels the same arms"
 )]
 pub async fn run() -> Result<()> {
-    ring::default_provider()
+    aws_lc_rs::default_provider()
         .install_default()
-        .map_err(|_| anyhow!("failed to install ring as default crypto provider"))?;
+        .map_err(|_| anyhow!("failed to install aws-lc-rs as default crypto provider"))?;
 
     // Parsed via raw ArgMatches (rather than `Cli::parse()`) so call sites can
     // later query `ArgMatches::value_source()` on the matched subcommand to
