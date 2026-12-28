@@ -25,6 +25,16 @@ macOS (Apple Silicon, Intel) and Linux (x86_64, ARM64). The installer downloads 
 
 > Building from source? See the [Contributing](#contributing) section. For detailed installation options, see the [Installation Guide](https://docs.vorpal.build/getting-started/installation/).
 
+### NixOS
+
+The release binary is dynamically linked against FHS glibc and does not run on NixOS. Try the flake CLI:
+
+```bash
+nix run github:ALT-F4-LLC/vorpal -- --version
+```
+
+See the [NixOS installation guide](https://docs.vorpal.build/getting-started/installation/#nixos) to configure the NixOS module.
+
 ## Quickstart
 
 Create a new project and build your first artifact. For a more detailed walkthrough, see the [Quickstart tutorial](https://docs.vorpal.build/getting-started/quickstart/).

@@ -32,6 +32,58 @@ The installer performs three steps:
 
 On macOS, services run via a LaunchAgent (`com.altf4llc.vorpal`). On Linux, services run via a systemd user unit (`vorpal.service`).
 
+## NixOS
+
+The release binary is dynamically linked against FHS glibc, which NixOS does not provide by default. Use the flake instead.
+
+Try the CLI without installing it:
+
+```bash
+nix run github:ALT-F4-LLC/vorpal -- --version
+```
+
+### NixOS module
+
+Add the Vorpal flake and module to your NixOS configuration:
+
+```nix
+{
+  inputs.vorpal.url = "github:ALT-F4-LLC/vorpal";
+
+  outputs = { nixpkgs, vorpal, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        vorpal.nixosModules.default
+        {
+          services.vorpal = {
+            enable = true;
+            user = "alice"; # the login user that runs `vorpal build`
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+The module:
+
+- Runs `vorpal.service` as the configured user and stores state in `/var/lib/vorpal` using systemd's `StateDirectory`.
+- Generates TLS keys when the service starts.
+- Enables Docker (`services.vorpal.docker.enable`) and nix-ld (`services.vorpal.nixLd.enable`) by default. Vorpal-built toolchains and config binaries are generic dynamically linked Linux binaries that run on the host.
+- Provides the `enable`, `package`, `user`, `group`, `services`, `docker.enable`, and `nixLd.enable` options.
+
+Verify the service and view its logs:
+
+```bash
+systemctl status vorpal
+journalctl -u vorpal
+```
+
+Contributors can run `nix flake check` to verify the flake and NixOS VM test.
+
 ### Installer options
 
 #### CLI flags
