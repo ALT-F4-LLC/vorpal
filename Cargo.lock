@@ -4022,7 +4022,7 @@ dependencies = [
  "aws-config",
  "aws-lc-rs",
  "aws-sdk-s3",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "clap",
  "fs4",
@@ -4076,7 +4076,7 @@ name = "vorpal-sdk"
 version = "0.6.1"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "http",
  "hyper-util",
