@@ -11,7 +11,7 @@
       },
       "devDependencies": {
         "@types/bun": "1.5.0",
-        "ts-proto": "2.25.10",
+        "ts-proto": "2.25.26",
         "tsx": "4.23.16",
         "typescript": "7.1.2",
       },
@@ -188,7 +188,7 @@
 
     "ts-poet": ["ts-poet@6.12.1", "", { "dependencies": { "dprint-node": "^1.0.8" } }, "sha512-N/5xnO/ugx3C9Wfibfnkv48dyzn8iNce1kuhh8tpDG7bDfij4H7agPBKyxAKU6v4VfRvQZEulmSVinvGT2Qmwg=="],
 
-    "ts-proto": ["ts-proto@2.25.10", "", { "dependencies": { "@bufbuild/protobuf": "^2.14.1", "case-anything": "^2.1.13", "ts-poet": "^6.12.1", "ts-proto-descriptors": "2.1.0" }, "bin": { "protoc-gen-ts_proto": "protoc-gen-ts_proto" } }, "sha512-+eBiE1rKwIvqsp/cWA4fivEqXdwXZ8x0XbfMOFVaI/d7a+rMP9/REvP4glaQrPiqXc76iQGkFur/g1q6qXyq8Q=="],
+    "ts-proto": ["ts-proto@2.25.26", "", { "dependencies": { "@bufbuild/protobuf": "^2.14.1", "case-anything": "^2.1.13", "ts-poet": "^6.12.1", "ts-proto-descriptors": "2.1.0" }, "bin": { "protoc-gen-ts_proto": "protoc-gen-ts_proto" } }, "sha512-5czNRY9a/sQ9vmWrHuyWZWr7AA4GiTbsrBJcpQFmw4G0K205HF8TBK8Nkcdyp0YKKgsjPIAPCLyJkMe+zJJFqQ=="],
 
     "ts-proto-descriptors": ["ts-proto-descriptors@2.1.0", "", { "dependencies": { "@bufbuild/protobuf": "^2.0.0" } }, "sha512-S5EZYEQ6L9KLFfjSRpZWDIXDV/W7tAj8uW7pLsihIxyr62EAVSiKuVPwE8iWnr849Bqa53enex1jhDUcpgquzA=="],
 
